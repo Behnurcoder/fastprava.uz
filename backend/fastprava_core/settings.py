@@ -22,11 +22,8 @@ if not SECRET_KEY:
     else:
         raise RuntimeError('SECRET_KEY environment variable is required when DEBUG=False.')
 
-ALLOWED_HOSTS = [
-    host.strip()
-    for host in os.getenv('ALLOWED_HOSTS', '*').split(',')
-    if host.strip()
-]
+# Har qanday domendan kirishga ruxsat (hosting uchun).
+ALLOWED_HOSTS = ["*"]
 
 # Hosts allowed to send unsafe requests (forms/panel) over HTTPS.
 CSRF_TRUSTED_ORIGINS = [

@@ -43,7 +43,7 @@ Hosting panelida (yoki `backend/.env` faylida) quyidagilar bo'lishi shart:
 ```env
 DEBUG=False
 SECRET_KEY=<uzun tasodifiy kalit>
-ALLOWED_HOSTS=fastprava-uz.itc-host.uz,localhost,127.0.0.1
+ALLOWED_HOSTS=*
 CSRF_TRUSTED_ORIGINS=https://fastprava-uz.itc-host.uz
 ```
 
@@ -104,13 +104,12 @@ Invalid HTTP_HOST header: 'fastprava-uz.itc-host.uz'.
 You may need to add 'fastprava-uz.itc-host.uz' to ALLOWED_HOSTS.
 ```
 
-Sababi: `ALLOWED_HOSTS` da domen yo'q yoki env o'zgarmagan.
+Sababi: `ALLOWED_HOSTS` da domen yo'q edi. Kodda endi `ALLOWED_HOSTS = ["*"]` qilib qo'yilgan — har qanday domendan kirish mumkin.
 
 Yechim:
 
-1. `ALLOWED_HOSTS=fastprava-uz.itc-host.uz,localhost,127.0.0.1` qo'shing.
-2. `.env` faylini `backend/` ichiga ham qo'yib ko'ring (settings ikkala joydan o'qiydi).
-3. Restart qiling.
+1. Kodning oxirgi versiyasini hostingga qayta yuklang (`git pull` / deploy).
+2. Restart qiling.
 
 ---
 
@@ -136,7 +135,7 @@ Agar frontend va backend bitta domenda bo'lsa, Nginx (yoki hosting sozlamasi) `/
 
 | Xato | Sabab | Yechim |
 |---|---|---|
-| `DisallowedHost` | `ALLOWED_HOSTS` da domen yo'q | env ga domenni qo'shish |
+| `DisallowedHost` | `ALLOWED_HOSTS` da domen yo'q | `ALLOWED_HOSTS = ["*"]` (kodda qilingan), qayta deploy + restart |
 | `404` faqat `/admin/` ishlaydi | noto'g'ri settings (`config.settings`) | `fastprava_core.settings` ishlatish |
 | `SECRET_KEY ... required` | `DEBUG=False`, kalit yo'q | `SECRET_KEY` qo'shish |
 | API 404 / tarmoq xatosi | frontend buildda API URL yo'q | `VITE_API_BASE_URL` bilan qayta build |
