@@ -260,6 +260,39 @@ export const SuperadminDashboardPage: React.FC = () => {
     }
   };
 
+  const handleToggleMaintenance = async () => {
+    if (!siteSettings || savingSettings) return;
+    const next = !siteSettings.maintenance_mode;
+    const previous = siteSettings;
+
+    // Flip the switch immediately for a responsive UI, then persist it.
+    setSiteSettings({ ...siteSettings, maintenance_mode: next });
+    setSavingSettings(true);
+    setSettingsError(null);
+
+    try {
+      const response = await apiClient.patch('/system/site-settings/', {
+        maintenance_mode: next,
+        maintenance_message_uz: siteSettings.maintenance_message_uz || '',
+        maintenance_message_ru: siteSettings.maintenance_message_ru || '',
+        maintenance_message_en: siteSettings.maintenance_message_en || '',
+      });
+      setSiteSettings((current: any) => ({ ...current, ...response.data }));
+      setSiteSettingsData(response.data);
+      setSettingsSaved(true);
+      setTimeout(() => setSettingsSaved(false), 3000);
+      loadAuditLogs();
+    } catch (err: any) {
+      setSiteSettings(previous);
+      setSettingsError(
+        err.response?.data?.detail ||
+        tx("Test rejimini o'zgartirishda xatolik.", 'Ошибка изменения тестового режима.', 'Could not change test mode.'),
+      );
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
   const handleUserAction = async (userId: number, action: string, data = {}) => {
     try {
       await apiClient.post(`/auth/users/${userId}/${action}/`, data);
@@ -682,9 +715,9 @@ export const SuperadminDashboardPage: React.FC = () => {
                   </p>
                   <p className="text-[11px] text-slate-500 mt-0.5">
                     {tx(
-                      "Yoqilganda sayt tepasida ogohlantirish banneri chapga qarab harakatlanadi.",
-                      'При включении вверху сайта появится бегущая строка с предупреждением.',
-                      'When enabled, a warning banner scrolls from right to left at the top of the site.',
+                      "Yoqilganda darhol saqlanadi va sayt tepasida ogohlantirish banneri chapga qarab harakatlanadi.",
+                      'При включении сразу сохраняется, и вверху сайта появляется бегущая строка с предупреждением.',
+                      'Saves immediately when enabled and a warning banner scrolls from right to left at the top of the site.',
                     )}
                   </p>
                 </div>
@@ -692,8 +725,9 @@ export const SuperadminDashboardPage: React.FC = () => {
                   type="button"
                   role="switch"
                   aria-checked={Boolean(siteSettings.maintenance_mode)}
-                  onClick={() => setSiteSettings({ ...siteSettings, maintenance_mode: !siteSettings.maintenance_mode })}
-                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${
+                  disabled={savingSettings}
+                  onClick={handleToggleMaintenance}
+                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition disabled:opacity-60 ${
                     siteSettings.maintenance_mode ? 'bg-amber-500' : 'bg-slate-300'
                   }`}
                 >

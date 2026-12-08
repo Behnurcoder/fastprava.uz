@@ -25,19 +25,23 @@ export const MaintenanceBanner: React.FC = () => {
   ) || fallback;
 
   return (
-    <div className="sticky top-0 z-[60] overflow-hidden bg-amber-400 text-slate-950 shadow-md">
-      <div className="flex items-center gap-2 py-1.5">
-        <span className="ml-2 flex shrink-0 items-center gap-1.5 rounded-full bg-amber-600/25 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide">
-          <AlertTriangle className="h-3.5 w-3.5" />
-          <span>Diqqat</span>
-        </span>
-        <div className="relative flex-1 overflow-hidden">
-          <div className="maintenance-marquee flex w-max items-center gap-20 whitespace-nowrap text-xs font-bold">
-            <span>{message}</span>
-            <span aria-hidden="true">{message}</span>
+    <>
+      <div className="fixed inset-x-0 top-0 z-[100] overflow-hidden bg-amber-400 text-slate-950 shadow-md">
+        <div className="flex items-center gap-2 py-1.5">
+          <span className="ml-2 flex shrink-0 items-center gap-1.5 rounded-full bg-amber-600/25 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide">
+            <AlertTriangle className="h-3.5 w-3.5" />
+            <span>Diqqat</span>
+          </span>
+          <div className="relative flex-1 overflow-hidden">
+            <div className="maintenance-marquee flex w-max items-center gap-20 whitespace-nowrap text-xs font-bold">
+              <span>{message}</span>
+              <span aria-hidden="true">{message}</span>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+      {/* Reserve the space taken by the fixed banner so page content stays visible. */}
+      <div className="h-9" aria-hidden="true" />
+    </>
   );
 };
