@@ -121,22 +121,32 @@ html, body, #root {
 .dark .text-indigo-700:not([class*="dark:text-"]),
 .dark .text-purple-700:not([class*="dark:text-"]) { color: #a5b4fc; }
 
-/* Maintenance / test-mode top banner */
+/* Maintenance / test-mode top banner.
+   Two copies of the message are spaced by half a screen: the second one
+   starts entering exactly when the first one is half way off the screen. */
 @keyframes maintenance-marquee {
   from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  to { transform: translateX(calc(-1.5 * var(--banner-copy))); }
 }
 
 .maintenance-marquee {
-  animation: maintenance-marquee 30s linear infinite;
+  --banner-copy: calc(100vw - 120px);
+  width: max-content;
+  animation: maintenance-marquee 60s linear infinite;
   will-change: transform;
 }
 
 .maintenance-copy {
-  flex-shrink: 0;
+  flex: 0 0 var(--banner-copy);
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
+}
+
+.maintenance-copy + .maintenance-copy {
+  margin-left: calc(var(--banner-copy) / 2);
 }
 
 @media (prefers-reduced-motion: reduce) {

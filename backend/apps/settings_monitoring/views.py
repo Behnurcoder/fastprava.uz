@@ -7,12 +7,24 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from .models import SiteSettings, Announcement, SystemMonitoring
 from .serializers import SiteSettingsSerializer, AnnouncementSerializer, SystemMonitoringSerializer
-from apps.accounts.permissions import IsSuperAdmin
+from apps.accounts.permissions import IsSuperAdmin, IsAdminOrSuperAdmin
 
 class SiteSettingsView(views.APIView):
     def get_permissions(self):
         if self.request.method == 'GET':
             return [AllowAny()]
+        if self.request.method in ('PUT', 'PATCH'):
+            # Admins may control only the maintenance banner. Other site settings
+            # (contacts, site name, etc.) remain superadmin-only.
+            data = self.request.data or {}
+            keys = set(data.keys()) if hasattr(data, 'keys') else set()
+            if keys and keys.issubset({
+                'maintenance_mode',
+                'maintenance_message_uz',
+                'maintenance_message_ru',
+                'maintenance_message_en',
+            }):
+                return [IsAdminOrSuperAdmin()]
         return [IsSuperAdmin()]
 
     def get(self, request):

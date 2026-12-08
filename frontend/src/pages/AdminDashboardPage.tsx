@@ -2,19 +2,22 @@ import React, { useEffect, useState } from 'react';
 import apiClient, { API_BASE_URL } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
   LayoutDashboard, Users, Award, BookOpen, ShieldCheck, Play,
   Clock, MessageSquare, Download, Upload, Plus, Search, Trash2,
-  AlertCircle, X, Sparkles, Filter, Edit, Eye, CheckCircle2, Image as ImageIcon, Send
+  AlertCircle, AlertTriangle, X, Sparkles, Filter, Edit, Eye, CheckCircle2, Image as ImageIcon, Send
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
   const { user, refreshUser } = useAuth();
   const { t, language } = useLanguage();
+  const { siteSettings, setSiteSettingsData } = useSiteSettings();
   const tx = (uz: string, ru: string, en: string) => language === 'ru' ? ru : language === 'en' ? en : uz;
   const can = (permission: string) => user?.role === 'SUPERADMIN' || Boolean((user?.admin_permissions as any)?.[permission]);
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tests' | 'lessons' | 'signs' | 'practical' | 'attendance' | 'support'>('overview');
   const [stats, setStats] = useState<any>(null);
+  const [maintenanceSaving, setMaintenanceSaving] = useState(false);
 
   // Users tab state
   const [usersList, setUsersList] = useState<any[]>([]);
@@ -661,6 +664,28 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
+  const handleToggleMaintenance = async () => {
+    if (maintenanceSaving) return;
+    const next = !siteSettings.maintenance_mode;
+    const previous = siteSettings;
+    setSiteSettingsData({ maintenance_mode: next });
+    setMaintenanceSaving(true);
+    try {
+      const response = await apiClient.patch('/system/site-settings/', {
+        maintenance_mode: next,
+        maintenance_message_uz: siteSettings.maintenance_message_uz || '',
+        maintenance_message_ru: siteSettings.maintenance_message_ru || '',
+        maintenance_message_en: siteSettings.maintenance_message_en || '',
+      });
+      setSiteSettingsData(response.data);
+    } catch (err: any) {
+      setSiteSettingsData(previous);
+      alert(err.response?.data?.detail || tx("Test rejimini o'zgartirishda xatolik.", 'Ошибка изменения тестового режима.', 'Could not change test mode.'));
+    } finally {
+      setMaintenanceSaving(false);
+    }
+  };
+
   const handleDeleteUser = async (target: any) => {
     const label = target.first_name || target.username;
     if (!confirm(tx(
@@ -795,6 +820,45 @@ export const AdminDashboardPage: React.FC = () => {
               {tx("Hisobotlar va statistika bo'limi uchun ruxsat berilmagan. Mavjud ruxsatlaringiz bo'yicha yuqoridagi bo'limlardan foydalaning.", 'Нет доступа к отчётам и статистике. Используйте доступные вам разделы выше.', 'Reports access is disabled. Use your permitted tabs above.')}
             </div>
           )}
+
+          {/* Test-mode banner control for admins */}
+          <div className={`p-5 rounded-2xl border shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
+            siteSettings.maintenance_mode
+              ? 'bg-amber-50 border-amber-300 dark:bg-amber-950/30 dark:border-amber-800'
+              : 'bg-white border-slate-200 dark:bg-slate-900 dark:border-slate-800'
+          }`}>
+            <div className="flex items-start gap-3">
+              <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="font-extrabold text-sm text-slate-900 dark:text-white">
+                  {tx('Test rejimi bannerni boshqarish', 'Управление баннером тестового режима', 'Test mode banner control')}
+                </p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                  {siteSettings.maintenance_mode
+                    ? tx('Banner sayt tepasida ko\'rinib turibdi. Uni o\'chirish uchun tugmani bosing.', 'Баннер виден вверху сайта. Нажмите, чтобы выключить его.', 'The banner is visible at the top. Click to turn it off.')
+                    : tx('Test rejimi banneri o\'chirilgan. Yoqish uchun tugmani bosing.', 'Баннер тестового режима выключен. Нажмите, чтобы включить.', 'The test mode banner is off. Click to turn it on.')}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={maintenanceSaving}
+              onClick={handleToggleMaintenance}
+              className={`shrink-0 px-4 py-2 rounded-xl text-xs font-extrabold transition disabled:opacity-60 ${
+                siteSettings.maintenance_mode
+                  ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                  : 'bg-slate-900 hover:bg-black text-white dark:bg-slate-700'
+              }`}
+            >
+              {maintenanceSaving
+                ? tx('Saqlanmoqda...', 'Сохранение...', 'Saving...')
+                : siteSettings.maintenance_mode
+                  ? tx("Banner o'chirish", 'Выключить баннер', 'Turn off banner')
+                  : tx('Banner yoqish', 'Включить баннер', 'Turn on banner')}
+            </button>
+          </div>
         </div>
       )}
 
