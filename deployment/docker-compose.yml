@@ -23,8 +23,8 @@ services:
 
   backend:
     build:
-      context: ../backend
-      dockerfile: ../deployment/Dockerfile.backend
+      context: ..
+      dockerfile: deployment/Dockerfile.backend
     container_name: fastprava_backend
     restart: always
     command: gunicorn fastprava_core.wsgi:application --bind 0.0.0.0:8000 --workers 4
@@ -46,8 +46,8 @@ services:
 
   celery_worker:
     build:
-      context: ../backend
-      dockerfile: ../deployment/Dockerfile.backend
+      context: ..
+      dockerfile: deployment/Dockerfile.backend
     container_name: fastprava_celery
     restart: always
     command: celery -A fastprava_core worker -l info

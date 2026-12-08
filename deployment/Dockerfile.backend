@@ -1,3 +1,5 @@
+# FastPrava backend image — build context is the REPOSITORY ROOT:
+#   docker build -f deployment/Dockerfile.backend -t fastprava-backend .
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -10,10 +12,19 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libpq-dev \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt /app/
+# Python dependencies (requirements.txt lives at the repository root)
+COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Django project (backend/ -> /app)
 COPY backend /app/
+
+# Prebuilt React frontend; fastprava_core.views serves it from
+# <BASE_DIR>/../frontend/dist, i.e. /frontend/dist in this image.
+COPY frontend/dist /frontend/dist
+
+# Collect static assets when possible (never fail the build over this).
+RUN SECRET_KEY=build-only-key python manage.py collectstatic --noinput || true
 
 EXPOSE 8000
 
