@@ -42,6 +42,18 @@ else:
 FRONTEND_DIST = settings.BASE_DIR.parent / 'frontend' / 'dist'
 
 
+def android_apk(request):
+    apk_file = FRONTEND_DIST / 'downloads' / 'fastprava-android.apk'
+    if apk_file.exists():
+        return FileResponse(
+            open(apk_file, 'rb'),
+            content_type='application/vnd.android.package-archive',
+            as_attachment=True,
+            filename='fastprava-android.apk',
+        )
+    return HttpResponse('Android ilova fayli topilmadi.', status=404, content_type='text/plain; charset=utf-8')
+
+
 def frontend_index(request, path=None):
     index_file = FRONTEND_DIST / 'index.html'
     if index_file.exists():
@@ -61,6 +73,7 @@ if (FRONTEND_DIST / 'index.html').exists():
             static_serve,
             {'document_root': str(FRONTEND_DIST)},
         ),
+        path('downloads/fastprava-android.apk', android_apk, name='android-apk'),
         # Everything else goes to the React router, except real Django routes.
-        re_path(r'^(?!api/|panel/|django-admin/|static/|media/).*$', frontend_index),
+        re_path(r'^(?!api/|panel/|django-admin/|static/|media/|downloads/).*$', frontend_index),
     ]

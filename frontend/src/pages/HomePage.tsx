@@ -6,7 +6,8 @@ import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
   Car, Award, CheckCircle2, ShieldCheck, ArrowRight, BookOpen,
   Bot, Sparkles, Clock, Play, HelpCircle, Phone, Mail, MapPin,
-  ChevronDown, ChevronUp, Layers, Check, Send, Globe, Zap, FileText
+  ChevronDown, ChevronUp, Layers, Check, Send, Globe, Zap, FileText,
+  Download, Smartphone, WifiOff
 } from 'lucide-react';
 
 export const HomePage: React.FC = () => {
@@ -208,6 +209,178 @@ export const HomePage: React.FC = () => {
                 <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
                   <span>{tx('Server-side tekshiruv tizimi', 'Серверная проверка ответов', 'Server-side answer checking')}</span>
                   <span className="text-white font-bold">{tx("98.8% O'quvchilar tavsiyasi", '98,8% рекомендаций учащихся', '98.8% learner recommendation')}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* MOBILE APP DOWNLOAD */}
+      <section id="download" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="relative overflow-hidden rounded-3xl border border-emerald-900/50 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 px-5 py-8 sm:p-10 lg:p-12 shadow-2xl">
+          <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
+          <div className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" />
+
+          <div className="relative grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-12 items-center">
+            <div className="space-y-5 text-white">
+              <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                <Smartphone className="w-3.5 h-3.5" />
+                {tx('Mobil ilova', 'Мобильное приложение', 'Mobile app')}
+              </span>
+
+              <h2 className="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                {tx(
+                  'FastPrava ilovasini telefoningizga yuklab oling',
+                  'Скачайте приложение FastPrava на телефон',
+                  'Download the FastPrava app on your phone',
+                )}
+              </h2>
+
+              <p className="text-sm text-slate-300 leading-relaxed max-w-xl">
+                {tx(
+                  "Testlar, video darslar va yo'l belgilari endi doim yoningizda. Android uchun rasmiy APK faylni yuklab oling — o'rnatish bepul va bir daqiqadan kam vaqt oladi.",
+                  'Тесты, видеоуроки и дорожные знаки теперь всегда под рукой. Скачайте официальный APK для Android — установка бесплатная и занимает меньше минуты.',
+                  'Tests, video lessons and road signs are now always with you. Download the official Android APK — free and takes less than a minute to install.',
+                )}
+              </p>
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                <a
+                  href="/downloads/fastprava-android.apk"
+                  download="fastprava-android.apk"
+                  className="group inline-flex items-center gap-3 rounded-2xl bg-emerald-500 px-5 py-3.5 text-slate-950 shadow-xl shadow-emerald-500/25 transition hover:-translate-y-0.5 hover:bg-emerald-400"
+                >
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-950/10">
+                    <Smartphone className="h-6 w-6" />
+                  </span>
+                  <span className="text-left">
+                    <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-70">
+                      {tx('Android uchun', 'Для Android', 'For Android')}
+                    </span>
+                    <span className="block text-sm font-black">
+                      {tx('APK yuklab olish', 'Скачать APK', 'Download APK')}
+                    </span>
+                  </span>
+                  <Download className="ml-2 h-5 w-5 transition group-hover:translate-y-0.5" />
+                </a>
+
+                <div className="inline-flex items-center gap-3 rounded-2xl border border-white/15 bg-white/5 px-5 py-3.5 text-slate-400">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-white/10">
+                    <Smartphone className="h-6 w-6" />
+                  </span>
+                  <span className="text-left">
+                    <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-70">
+                      iPhone / iPad
+                    </span>
+                    <span className="block text-sm font-black">
+                      {tx('Tez orada', 'Скоро', 'Coming soon')}
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[11px] font-semibold text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  {tx('Bepul', 'Бесплатно', 'Free')}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  Android 7.0+
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                  {tx('≈5 MB', '≈5 МБ', '≈5 MB')}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <WifiOff className="h-3.5 w-3.5 text-emerald-400" />
+                  {tx('Oflayn rejim', 'Офлайн режим', 'Offline mode')}
+                </span>
+              </div>
+
+              <p className="rounded-xl border border-amber-400/20 bg-amber-400/10 px-3.5 py-2.5 text-[11px] leading-relaxed text-amber-200/90">
+                {tx(
+                  "O'rnatish: APK faylni telefonda oching → \"O'rnatish\" → agar so'ralsa, \"Noma'lum manbalardan o'rnatish\"ga ruxsat bering.",
+                  'Установка: откройте APK на телефоне → «Установить» → при необходимости разрешите «Установку из неизвестных источников».',
+                  'Install: open the APK on your phone → "Install" → if asked, allow "Install from unknown sources".',
+                )}
+              </p>
+            </div>
+
+            {/* Phone preview */}
+            <div className="relative flex justify-center lg:justify-end">
+              <div className="absolute inset-0 m-auto h-56 w-56 rounded-full bg-emerald-500/25 blur-3xl" />
+
+              <div className="relative w-[240px] sm:w-[270px]">
+                <div className="rounded-[2.6rem] border-[9px] border-slate-800 bg-slate-950 shadow-2xl shadow-black/60 overflow-hidden">
+                  <div className="flex h-7 items-end justify-center bg-slate-950 pb-1.5">
+                    <div className="h-1.5 w-20 rounded-full bg-slate-700" />
+                  </div>
+
+                  <div className="space-y-3 px-4 pb-6 pt-1">
+                    <div className="flex items-center gap-2">
+                      <img src="/logo.jpg" alt="FastPrava" className="h-8 w-8 rounded-lg bg-white object-contain p-0.5" />
+                      <div>
+                        <p className="text-[11px] font-black text-white leading-none">FASTPRAVA.UZ</p>
+                        <p className="text-[8px] font-semibold uppercase tracking-wider text-slate-500">Mobil ilova</p>
+                      </div>
+                    </div>
+
+                    <div className="rounded-2xl bg-gradient-to-br from-brand-600 to-indigo-700 p-4 text-white shadow-lg">
+                      <p className="text-[9px] font-semibold uppercase tracking-wider text-white/70">
+                        {tx('Bugungi natija', 'Результат за сегодня', "Today's result")}
+                      </p>
+                      <p className="mt-1 text-3xl font-black leading-none">18<span className="text-base font-bold text-white/60">/20</span></p>
+                      <p className="mt-1 text-[9px] font-semibold text-emerald-200">
+                        {tx("A'lo daraja · B toifasi", 'Отличный уровень · категория B', 'Excellent · category B')}
+                      </p>
+                      <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/20">
+                        <div className="h-full w-[90%] rounded-full bg-emerald-300" />
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 text-center">
+                      {[
+                        { value: '124', label: tx('Test', 'Тест', 'Tests') },
+                        { value: '96%', label: tx('Natija', 'Итог', 'Score') },
+                        { value: '3', label: tx('Xato', 'Ошибки', 'Mistakes') },
+                      ].map((item) => (
+                        <div key={item.label} className="rounded-xl border border-slate-800 bg-slate-900 px-1 py-2">
+                          <p className="text-sm font-black text-white">{item.value}</p>
+                          <p className="text-[8px] font-semibold text-slate-500">{item.label}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="space-y-2">
+                      {[
+                        { icon: FileText, title: tx('Shablon testlar', 'Шаблонные тесты', 'Topic tests') },
+                        { icon: Play, title: tx('Video darslar', 'Видеоуроки', 'Video lessons') },
+                        { icon: ShieldCheck, title: tx("Yo'l belgilari", 'Дорожные знаки', 'Road signs') },
+                      ].map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <div key={item.title} className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-900 px-2.5 py-2">
+                            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400">
+                              <Icon className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="text-[9px] font-bold text-slate-200">{item.title}</span>
+                            <span className="ml-auto text-[8px] font-bold text-emerald-400">→</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="absolute -left-8 top-24 hidden sm:flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-slate-900/90 px-3 py-2 text-[10px] font-bold text-emerald-300 shadow-xl backdrop-blur">
+                  <Download className="h-3.5 w-3.5" />
+                  {tx('APK · 5 MB', 'APK · 5 МБ', 'APK · 5 MB')}
+                </div>
+                <div className="absolute -right-6 bottom-24 hidden sm:flex items-center gap-2 rounded-xl border border-brand-400/30 bg-slate-900/90 px-3 py-2 text-[10px] font-bold text-brand-300 shadow-xl backdrop-blur">
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {tx('Bepul', 'Бесплатно', 'Free')}
                 </div>
               </div>
             </div>

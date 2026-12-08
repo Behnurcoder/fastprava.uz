@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fastprava-static-v1';
+const CACHE_NAME = 'fastprava-static-v2';
 const STATIC_ASSETS = ['/', '/index.html', '/logo.jpg', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -21,13 +21,15 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/downloads/')) return;
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        if (response.ok && url.origin === self.location.origin) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        }
         return response;
       })
       .catch(() => caches.match(event.request).then((cached) => cached || caches.match('/index.html')))

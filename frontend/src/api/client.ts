@@ -1,10 +1,24 @@
 import axios from 'axios';
 
-// In development the Django server runs locally. In production/PWA/APK builds
-// the API must point to the public backend host; `localhost` would mean the
-// phone itself, not the server.
+// In development the Django server runs locally. In production/PWA builds the
+// API is same-origin. Inside the Android (Capacitor) app the webview origin is
+// http://localhost, so `/api` would point at the phone itself. Detect the
+// native shell and use the public backend instead.
+const NATIVE_API_FALLBACK = 'https://fastprava-uz.itc-host.uz/api';
+
+const isNativeShell = (() => {
+  if (typeof window === 'undefined') return false;
+  const capacitor = (window as any).Capacitor;
+  if (capacitor?.isNativePlatform?.()) return true;
+  // Capacitor uses androidScheme=http, which makes the webview origin
+  // `http://localhost` with no port. A normal Vite preview runs on a port.
+  return window.location.protocol === 'http:' &&
+    window.location.hostname === 'localhost' &&
+    window.location.port === '';
+})();
+
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (
-  import.meta.env.DEV ? 'http://localhost:8000/api' : '/api'
+  import.meta.env.DEV ? 'http://localhost:8000/api' : (isNativeShell ? NATIVE_API_FALLBACK : '/api')
 );
 
 const apiClient = axios.create({

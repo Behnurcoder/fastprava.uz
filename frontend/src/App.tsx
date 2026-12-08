@@ -64,7 +64,13 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
       <div className={`min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors ${isExamSession ? 'exam-shell' : ''}`}>
         {!isExamSession && <Sidebar />}
         <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
-          <main className="flex-1"><MobileBackButton />{children}</main>
+          <main className="flex-1">
+            {/* Keep the mobile back button clear of the floating sidebar menu. */}
+            <div className="pl-14 lg:pl-0">
+              <MobileBackButton />
+            </div>
+            {children}
+          </main>
           {!isExamSession && <Footer />}
         </div>
       </div>

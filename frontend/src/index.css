@@ -122,31 +122,28 @@ html, body, #root {
 .dark .text-purple-700:not([class*="dark:text-"]) { color: #a5b4fc; }
 
 /* Maintenance / test-mode top banner.
-   Two copies of the message are spaced by half a screen: the second one
-   starts entering exactly when the first one is half way off the screen. */
+   Each copy carries its own half-screen gap. The strip moves by exactly one
+   copy + gap, so the second copy starts entering when the first one is half
+   way off the screen, and the loop stays seamless at any screen width. */
 @keyframes maintenance-marquee {
   from { transform: translateX(0); }
-  to { transform: translateX(calc(-1.5 * var(--banner-copy))); }
+  to { transform: translateX(-50%); }
 }
 
 .maintenance-marquee {
-  --banner-copy: calc(100vw - 120px);
   width: max-content;
-  animation: maintenance-marquee 60s linear infinite;
+  animation: maintenance-marquee 45s linear infinite;
   will-change: transform;
 }
 
 .maintenance-copy {
-  flex: 0 0 var(--banner-copy);
+  flex: 0 0 auto;
+  width: max-content;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  padding: 0 1rem;
-}
-
-.maintenance-copy + .maintenance-copy {
-  margin-left: calc(var(--banner-copy) / 2);
+  padding: 0 0 0 0.5rem;
+  padding-right: 50vw;
 }
 
 @media (prefers-reduced-motion: reduce) {
