@@ -10,12 +10,16 @@ html, body, #root {
 
 #root {
   overflow-x: hidden;
+  /* `clip` (unlike `hidden`) does not create a scroll container, so the
+     sticky floating navbar keeps working while horizontal overflow stays cut. */
+  overflow-x: clip;
 }
 
 @layer base {
   body {
     @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 font-sans antialiased;
     overflow-x: hidden;
+    overflow-x: clip;
   }
 
   button, a, input, select, textarea {
@@ -156,11 +160,24 @@ html, body, #root {
   animation: iphone-float 6s ease-in-out infinite;
 }
 
+/* Navbar garland bulbs twinkle */
+@keyframes garland-twinkle {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+.garland-bulb {
+  animation: garland-twinkle 2.8s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .maintenance-marquee {
     animation: none;
   }
   .iphone-float {
+    animation: none;
+  }
+  .garland-bulb {
     animation: none;
   }
 }
