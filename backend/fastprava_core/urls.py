@@ -57,7 +57,10 @@ def android_apk(request):
 def frontend_index(request, path=None):
     index_file = FRONTEND_DIST / 'index.html'
     if index_file.exists():
-        return FileResponse(open(index_file, 'rb'), content_type='text/html')
+        response = FileResponse(open(index_file, 'rb'), content_type='text/html')
+        # Never let browsers/PWA keep an old index.html (and its old JS bundle).
+        response['Cache-Control'] = 'no-cache, must-revalidate'
+        return response
     return HttpResponse(
         'Frontend build topilmadi. `frontend` papkasida `npm run build` bajarilishi kerak.',
         status=503,

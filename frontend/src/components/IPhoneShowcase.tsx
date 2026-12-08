@@ -262,41 +262,85 @@ export const IPhoneShowcase: React.FC = () => {
               </div>
             </div>
 
-            {/* BACK */}
+            {/* BACK — 1:1 like a real iPhone 18 Pro rear panel */}
             <div
-              className="absolute inset-0 overflow-hidden rounded-[3.1rem] shadow-2xl shadow-slate-900/40"
+              className="absolute inset-0 rounded-[3.1rem] p-[9px] shadow-2xl shadow-slate-900/40"
               style={{
                 backfaceVisibility: 'hidden',
                 WebkitBackfaceVisibility: 'hidden',
-                background: 'linear-gradient(150deg,#f4f4f6 0%,#b9b9bf 30%,#e9e9ec 55%,#97979e 80%,#d5d5da 100%)',
+                background: 'linear-gradient(145deg,#e8e8eb 0%,#9a9aa1 28%,#f2f2f4 52%,#8a8a91 76%,#d9d9de 100%)',
                 transform: 'rotateY(180deg) translateZ(1px)',
               }}
             >
-              {/* camera module */}
-              <div className="absolute left-4 top-4 rounded-[1.7rem] bg-white/25 p-3 shadow-inner ring-1 ring-white/40 backdrop-blur-sm">
-                <div className="grid grid-cols-2 gap-2.5">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className={`flex h-11 w-11 items-center justify-center rounded-full bg-slate-900 shadow-lg ring-4 ring-white/70 ${i === 2 ? 'col-span-2 mx-auto' : ''}`}>
-                      <div className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-800 ring-1 ring-slate-600">
-                        <div className="h-3 w-3 rounded-full bg-black ring-2 ring-slate-700" />
+              <div
+                className="relative h-full w-full overflow-hidden rounded-[2.55rem]"
+                style={{
+                  background: 'linear-gradient(155deg,#eef0f2 0%,#cfd2d6 32%,#e8eaed 58%,#b9bdc3 82%,#dfe2e5 100%)',
+                  boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.9), inset 0 -1px 3px rgba(90,95,105,0.35)',
+                }}
+              >
+                {/* diagonal glass sheen */}
+                <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/35 via-transparent to-slate-900/5" />
+
+                {/* camera plateau */}
+                <div
+                  className="absolute left-4 top-4 h-[128px] w-[128px] rounded-[2rem]"
+                  style={{
+                    background: 'linear-gradient(150deg,rgba(255,255,255,0.55) 0%,rgba(200,204,209,0.45) 55%,rgba(165,169,175,0.5) 100%)',
+                    boxShadow: '0 10px 22px rgba(70,76,86,0.28), inset 0 1px 1px rgba(255,255,255,0.85), inset 0 -1px 2px rgba(90,95,105,0.30)',
+                  }}
+                >
+                  {[
+                    { left: 14, top: 14 },
+                    { right: 14, top: 14 },
+                    { left: 14, bottom: 14 },
+                  ].map((pos, i) => (
+                    <div
+                      key={i}
+                      className="absolute flex h-[46px] w-[46px] items-center justify-center rounded-full"
+                      style={{
+                        ...pos,
+                        background: 'conic-gradient(from 210deg,#f4f5f6,#8f949b,#e8eaec,#7d828a,#f4f5f6)',
+                        boxShadow: '0 4px 10px rgba(60,66,76,0.45), inset 0 1px 1px rgba(255,255,255,0.9)',
+                      }}
+                    >
+                      <div className="flex h-[34px] w-[34px] items-center justify-center rounded-full bg-slate-950 shadow-inner ring-1 ring-black/60">
+                        <div className="relative h-[19px] w-[19px] rounded-full bg-black ring-2 ring-slate-700">
+                          <span className="absolute left-[3px] top-[3px] h-[5px] w-[5px] rounded-full bg-sky-300/70" />
+                          <span className="absolute bottom-[2px] right-[3px] h-[3px] w-[3px] rounded-full bg-indigo-300/50" />
+                        </div>
                       </div>
                     </div>
                   ))}
+
+                  {/* flash + LiDAR inside plateau */}
+                  <div className="absolute bottom-[22px] right-[24px] h-[15px] w-[15px] rounded-full bg-amber-100 shadow-inner ring-1 ring-white/80" />
+                  <div className="absolute bottom-[44px] right-[27px] h-[9px] w-[9px] rounded-full bg-slate-800/85 ring-1 ring-white/60" />
                 </div>
-                <div className="mt-1.5 flex justify-center">
-                  <span className="h-2 w-2 rounded-full bg-amber-100 ring-1 ring-white/70" />
+
+                {/* mic hole + flash on body, right of plateau */}
+                <div className="absolute right-6 top-8 h-[6px] w-[6px] rounded-full bg-slate-500/70" />
+                <div className="absolute right-[22px] top-[52px] h-[13px] w-[13px] rounded-full bg-amber-50 shadow ring-1 ring-white/80" />
+
+                {/* logo — centre glass mark */}
+                <div className="absolute inset-x-0 top-[38%] flex flex-col items-center">
+                  <img
+                    src="/logo.jpg"
+                    alt="FASTPRAVA.UZ"
+                    className="h-14 w-14 rounded-[16px] bg-white/85 object-contain p-1.5 shadow-md ring-1 ring-white/70"
+                  />
+                  <p className="mt-3 text-[13px] font-black tracking-[0.28em] text-slate-600/90">FASTPRAVA</p>
+                  <p className="mt-0.5 text-[8px] font-bold uppercase tracking-[0.32em] text-slate-500/90">iPhone 18 Pro</p>
+                </div>
+
+                {/* regulatory print */}
+                <div className="absolute inset-x-0 bottom-5 text-center">
+                  <p className="text-[7px] font-semibold tracking-[0.18em] text-slate-500/80">FASTPRAVA.UZ · TITANIUM</p>
+                  <p className="mt-1 text-[6px] font-medium tracking-wider text-slate-400/90">
+                    Model A3771 · Designed for drivers · Assembled in Uzbekistan
+                  </p>
                 </div>
               </div>
-
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <img src="/logo.jpg" alt="FASTPRAVA.UZ" className="h-16 w-16 rounded-2xl bg-white object-contain p-1 shadow-lg" />
-                <p className="mt-3 text-sm font-black tracking-[0.2em] text-slate-600">FASTPRAVA</p>
-                <p className="text-[8px] font-bold uppercase tracking-[0.3em] text-slate-500">iPhone 18 Pro</p>
-              </div>
-
-              <p className="absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap text-[8px] font-semibold tracking-wider text-slate-500">
-                FASTPRAVA.UZ · TITANIUM
-              </p>
             </div>
           </div>
         </div>
