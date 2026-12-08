@@ -190,6 +190,61 @@ class AdminActionsView(views.APIView):
 
         profile, _ = UserProfile.objects.get_or_create(user=target_user)
 
+        if action in ('promote_to_admin', 'demote_to_user'):
+            # Role changes are superadmin-only, regardless of granular rights.
+            if not request.user.is_superadmin():
+                return Response({'error': 'Faqat superadmin admin tayinlay oladi.'}, status=status.HTTP_403_FORBIDDEN)
+
+            if action == 'promote_to_admin':
+                if target_user.role == UserRole.SUPERADMIN:
+                    return Response({'error': 'Superadminni admin qilib bo‘lmaydi.'}, status=status.HTTP_400_BAD_REQUEST)
+                if target_user.role == UserRole.ADMIN:
+                    return Response({'role': 'ADMIN', 'message': 'Foydalanuvchi allaqachon admin.'})
+                target_user.role = UserRole.ADMIN
+                target_user.is_staff = True
+                target_user.save(update_fields=['role', 'is_staff'])
+                AdminPermission.objects.get_or_create(
+                    user=target_user,
+                    defaults={
+                        'can_view_users': True,
+                        'can_edit_users': False,
+                        'can_manage_tests': True,
+                        'can_delete_tests': False,
+                        'can_manage_lessons': True,
+                        'can_manage_videos': True,
+                        'can_manage_road_signs': True,
+                        'can_view_attendance': True,
+                        # Support requests are superadmin-only now.
+                        'can_reply_support': False,
+                        'can_view_reports': False,
+                        'can_manage_tariffs': False,
+                    },
+                )
+                AuditLog.objects.create(
+                    actor=request.user,
+                    action='PROMOTE_ADMIN',
+                    object_id=str(target_user.id),
+                    details=f'Foydalanuvchi {target_user.username} superadmin tomonidan adminga tayinlandi.',
+                )
+                return Response({'role': 'ADMIN', 'message': 'Foydalanuvchi admin qilib tayinlandi.'})
+
+            # demote_to_user
+            if target_user.role == UserRole.SUPERADMIN:
+                return Response({'error': 'Superadminni foydalanuvchiga tushirib bo‘lmaydi.'}, status=status.HTTP_400_BAD_REQUEST)
+            if target_user.role != UserRole.ADMIN:
+                return Response({'error': 'Faqat adminni foydalanuvchiga tushirish mumkin.'}, status=status.HTTP_400_BAD_REQUEST)
+            target_user.role = UserRole.USER
+            target_user.is_staff = False
+            target_user.save(update_fields=['role', 'is_staff'])
+            AdminPermission.objects.filter(user=target_user).delete()
+            AuditLog.objects.create(
+                actor=request.user,
+                action='DEMOTE_ADMIN',
+                object_id=str(target_user.id),
+                details=f'Admin {target_user.username} superadmin tomonidan oddiy foydalanuvchiga qaytarildi.',
+            )
+            return Response({'role': 'USER', 'message': 'Admin oddiy foydalanuvchiga qaytarildi.'})
+
         if action == 'approve_user':
             if target_user.role != UserRole.USER:
                 return Response({'error': 'Faqat oddiy foydalanuvchini qabul qilish mumkin.'}, status=status.HTTP_400_BAD_REQUEST)

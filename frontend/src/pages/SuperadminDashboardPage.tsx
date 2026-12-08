@@ -310,6 +310,25 @@ export const SuperadminDashboardPage: React.FC = () => {
     }
   };
 
+  const handlePromoteToAdmin = async (target: any) => {
+    const label = target.first_name || target.username;
+    if (!confirm(tx(
+      `"${label}" foydalanuvchisini ADMIN qilib tayinlaysizmi? U "Adminlar" bo'limiga o'tadi va standart admin huquqlarini oladi.`,
+      `Назначить пользователя "${label}" администратором? Он получит стандартные права администратора.`,
+      `Promote "${label}" to admin? They will get the standard admin permissions.`,
+    ))) return;
+
+    try {
+      await apiClient.post(`/auth/users/${target.id}/promote_to_admin/`);
+      alert(tx('Foydalanuvchi admin qilib tayinlandi!', 'Пользователь назначен администратором!', 'User promoted to admin!'));
+      loadUsers();
+      loadAdmins();
+      loadAuditLogs();
+    } catch (err: any) {
+      alert(err.response?.data?.error || tx('Admin qilib tayinlashda xatolik.', 'Ошибка назначения администратора.', 'Could not promote the user.'));
+    }
+  };
+
   const handleDeleteUser = async (target: any) => {
     const label = target.first_name || target.username;
     if (!confirm(tx(
@@ -666,6 +685,14 @@ export const SuperadminDashboardPage: React.FC = () => {
                           >
                             {u.profile?.is_blocked ? "Blokdan chiqarish" : "Bloklash"}
                           </button>}
+                          <button
+                            onClick={() => handlePromoteToAdmin(u)}
+                            title={tx("Foydalanuvchini admin qilib tayinlash", 'Назначить администратором', 'Promote to admin')}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded-lg bg-indigo-600 text-white hover:bg-indigo-700"
+                          >
+                            <Shield className="w-3.5 h-3.5" />
+                            Admin qilish
+                          </button>
                           <button
                             onClick={() => setSelectedUserForAction(u)}
                             className="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-900 text-white hover:bg-black"

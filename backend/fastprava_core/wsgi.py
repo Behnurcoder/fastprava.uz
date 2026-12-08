@@ -24,6 +24,27 @@ os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'fastprava_core.settings')
 application = get_wsgi_application()
 
 
+def _auto_migrate():
+    """Apply pending migrations automatically on startup.
+
+    Shared hosting deploys often only pull + restart; without migrations the
+    new columns/tables are missing and endpoints fail with 500 errors (e.g.
+    AI settings). Running migrate here keeps the database in sync with the
+    code. Disable with AUTO_MIGRATE=0 in the environment.
+    """
+    if os.getenv('AUTO_MIGRATE', '1').strip().lower() in ('0', 'false', 'no'):
+        return
+    try:
+        from django.core.management import call_command
+
+        call_command('migrate', interactive=False, verbosity=0)
+    except Exception as exc:  # never break startup
+        print(f'[fastprava] auto-migrate skipped: {exc}')
+
+
+_auto_migrate()
+
+
 def _bootstrap_superadmin():
     username = os.getenv('BOOTSTRAP_SUPERADMIN_USERNAME', '').strip()
     password = os.getenv('BOOTSTRAP_SUPERADMIN_PASSWORD', '')

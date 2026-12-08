@@ -310,7 +310,8 @@ class AISettingsView(views.APIView):
         settings_obj, _ = AISettings.objects.get_or_create(id=1)
         data = request.data
         if 'is_enabled' in data: settings_obj.is_enabled = data['is_enabled']
-        if 'api_key' in data and data['api_key']: settings_obj.api_key = data['api_key']
+        if 'api_key' in data and data['api_key']:
+            settings_obj.api_key = str(data['api_key']).strip()
         if 'model_name' in data:
             model_name = str(data['model_name']).strip()
             if not model_name:

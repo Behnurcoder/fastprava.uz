@@ -177,9 +177,9 @@ export const SuperadminFeatureControls: React.FC = () => {
           </label>
 
           <div className="flex items-center justify-between gap-3">
-            <span className={`text-[10px] font-bold ${hasApiKey ? 'text-emerald-700' : 'text-amber-700'}`}>
+            <span className={`rounded-full px-2.5 py-1 text-[10px] font-extrabold ${hasApiKey ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
               {hasApiKey
-                ? `API kaliti sozlangan${apiKeyHint ? ` (${apiKeyHint})` : ''} — kalit saqlanadi, almashtirmasangiz maydonni bo‘sh qoldiring`
+                ? `✓ Kalit saqlangan${apiKeyHint ? ` (${apiKeyHint})` : ''}`
                 : 'API kaliti kiritilmagan'}
             </span>
             <button disabled={saving || loading} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50"><Save className="h-3.5 w-3.5" />Saqlash</button>
