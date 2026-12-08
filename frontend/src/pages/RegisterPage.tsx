@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { PasswordInput } from '../components/PasswordInput';
+import { isStrongPassword } from '../utils/passwordStrength';
 import { Car, Lock, User, Phone, Mail, Award, AlertCircle, ArrowRight } from 'lucide-react';
 
 export const RegisterPage: React.FC = () => {
@@ -179,10 +180,11 @@ export const RegisterPage: React.FC = () => {
               <PasswordInput
                 name="password"
                 required
-                minLength={6}
+                minLength={8}
+                showStrength
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="Kamida 6 belgi"
+                placeholder="Kamida 8 belgi: katta harf, son, maxsus belgi"
                 className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
               />
             </div>
@@ -191,7 +193,7 @@ export const RegisterPage: React.FC = () => {
               <PasswordInput
                 name="password_confirm"
                 required
-                minLength={6}
+                minLength={8}
                 value={formData.password_confirm}
                 onChange={handleChange}
                 placeholder="Parolni takrorlang"
@@ -203,7 +205,7 @@ export const RegisterPage: React.FC = () => {
           <div className="pt-2">
             <button
               type="submit"
-              disabled={loading}
+              disabled={loading || !isStrongPassword(formData.password)}
               className="w-full py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold text-xs rounded-xl shadow-md transition flex items-center justify-center space-x-2 disabled:opacity-50"
             >
               <span>{loading ? "Yaratilmoqda..." : t.register_btn}</span>

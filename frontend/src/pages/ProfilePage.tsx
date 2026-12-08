@@ -4,6 +4,7 @@ import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PasswordInput } from '../components/PasswordInput';
+import { isStrongPassword } from '../utils/passwordStrength';
 import { User, Lock, Save, CheckCircle2, AlertCircle, LogOut } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
@@ -210,7 +211,8 @@ export const ProfilePage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">{t.new_password}</label>
                 <PasswordInput
                   required
-                  minLength={6}
+                  minLength={8}
+                  showStrength
                   value={passwordData.new_password}
                   onChange={(e) => setPasswordData({ ...passwordData, new_password: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
@@ -230,7 +232,8 @@ export const ProfilePage: React.FC = () => {
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-slate-900 hover:bg-black text-white font-bold rounded-xl shadow-sm transition"
+                disabled={!isStrongPassword(passwordData.new_password)}
+                className="w-full py-2.5 bg-slate-900 hover:bg-black text-white font-bold rounded-xl shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {t.update_password}
               </button>

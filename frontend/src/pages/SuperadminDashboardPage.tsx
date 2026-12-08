@@ -1002,6 +1002,7 @@ export const SuperadminDashboardPage: React.FC = () => {
                   {tx('Yangi parol', 'Новый пароль', 'New password')}
                 </label>
                 <PasswordInput
+                  showStrength
                   value={adminEditForm.password}
                   onChange={(e) => setAdminEditForm({ ...adminEditForm, password: e.target.value })}
                   placeholder={tx('O‘zgartirmasangiz bo‘sh qoldiring', 'Оставьте пустым, чтобы не менять', 'Leave blank to keep the current password')}
@@ -1107,6 +1108,7 @@ export const SuperadminDashboardPage: React.FC = () => {
                   <label className="block font-semibold text-slate-700 mb-1">Boshlang'ich Parol</label>
                   <PasswordInput
                     required
+                    showStrength
                     minLength={6}
                     value={adminForm.password}
                     onChange={(e) => setAdminForm({ ...adminForm, password: e.target.value })}
@@ -1170,6 +1172,7 @@ export const SuperadminDashboardPage: React.FC = () => {
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
               <span className="font-bold text-xs text-slate-800 block">Parolni xavfsiz qayta tiklash:</span>
               <PasswordInput
+                showStrength
                 placeholder="Yangi parol (kamida 6 ta belgi)..."
                 value={newPasswordInput}
                 onChange={(e) => setNewPasswordInput(e.target.value)}
