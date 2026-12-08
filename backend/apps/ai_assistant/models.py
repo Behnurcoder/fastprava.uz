@@ -44,6 +44,49 @@ class AIConversation(models.Model):
     def __str__(self):
         return f"{self.user.username} - {self.title}"
 
+
+class KnowledgeNote(models.Model):
+    """One note in the AI's own Obsidian-style knowledge graph ("second brain").
+
+    Notes are created automatically from student questions/answers and can also
+    be added manually by the superadmin. Notes link to each other, and the most
+    relevant ones are injected into the AI prompt as long-term memory.
+    """
+    SOURCE_CHOICES = [
+        ('auto', 'AI avtomatik'),
+        ('manual', 'Qo‘lda'),
+    ]
+    title = models.CharField(max_length=255)
+    slug = models.SlugField(max_length=255, unique=True)
+    content = models.TextField(blank=True, default='')
+    aliases = models.JSONField(default=list, blank=True)
+    tags = models.JSONField(default=list, blank=True)
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='auto')
+    ask_count = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-ask_count', 'title']
+
+    def __str__(self):
+        return self.title
+
+
+class KnowledgeLink(models.Model):
+    source_note = models.ForeignKey(KnowledgeNote, on_delete=models.CASCADE, related_name='outgoing_links')
+    target_note = models.ForeignKey(KnowledgeNote, on_delete=models.CASCADE, related_name='incoming_links')
+    relation = models.CharField(max_length=100, blank=True, default='bog‘liq')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['source_note', 'target_note'], name='unique_knowledge_link'),
+        ]
+
+    def __str__(self):
+        return f"{self.source_note} -> {self.target_note}"
+
 class AIMessage(models.Model):
     SENDER_CHOICES = [
         ('USER', 'Foydalanuvchi'),

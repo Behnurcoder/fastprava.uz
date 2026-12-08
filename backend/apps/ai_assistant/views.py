@@ -1,15 +1,18 @@
+import itertools
 import os
+import re
 import time
 import logging
 import requests
 from django.utils import timezone
+from django.utils.text import slugify
 from rest_framework import viewsets, views, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import NotFound
-from .models import AISettings, AIConversation, AIMessage
-from .serializers import AISettingsSerializer, AIConversationSerializer, AIMessageSerializer
+from .models import AISettings, AIConversation, AIMessage, KnowledgeNote, KnowledgeLink
+from .serializers import AISettingsSerializer, AIConversationSerializer, AIMessageSerializer, KnowledgeNoteSerializer
 from apps.accounts.permissions import IsSuperAdmin
 from apps.subscriptions.models import UserSubscription, PlanCode
 
@@ -34,6 +37,132 @@ Tushunarli misollar yordamida o'rgating, imtihonda aniq yordam beradigan javob y
 
 THINKING_BUDGETS = {'low': 512, 'medium': 1024, 'high': 2048}
 
+# ---------------------------------------------------------------------------
+# AI "second brain": an Obsidian-style graph of traffic-rule notes.
+# The AI retrieves matching notes into its prompt and learns new notes from
+# conversations, linking related concepts together.
+# ---------------------------------------------------------------------------
+TRAFFIC_KEYWORDS = [
+    'belgi', 'chorraha', 'tezlik', 'yo‘l', 'yol', "yo'l", 'qoida', 'svetofor',
+    "to'xtash", 'toxtash', 'piyoda', "quvib o'tish", 'quvib', 'imtihon',
+    'haydovchi', 'prava', 'toifa', 'magistral', 'aholi', 'chiziq', 'ustuvor',
+    'знак', 'перекрёсток', 'перекресток', 'скорость', 'светофор', 'остановка',
+    'категори', 'пешеход', 'обгон', 'правил',
+    'speed', 'sign', 'intersection', 'traffic', 'license', 'stop sign',
+]
+
+_SIGN_NUMBER_RE = re.compile(r'\b\d+\.\d{1,2}\b')
+
+
+def _match_notes(text, limit=None):
+    lowered = (text or '').lower()
+    if not lowered.strip():
+        return []
+    matched = []
+    for note in KnowledgeNote.objects.all():
+        keys = [note.title] + [str(a) for a in (note.aliases or [])]
+        if any(key and key.lower() in lowered for key in keys):
+            matched.append(note)
+    return matched[:limit] if limit else matched
+
+
+def retrieve_memory_context(text):
+    matched = _match_notes(text, limit=3)
+    if not matched:
+        return ''
+    blocks = []
+    for note in matched:
+        linked = []
+        for link in note.outgoing_links.select_related('target_note'):
+            linked.append(link.target_note.title)
+        for link in note.incoming_links.select_related('source_note'):
+            linked.append(link.source_note.title)
+        linked = sorted(set(linked))
+        block = f"[[{note.title}]]\n{(note.content or '').strip()[:1200]}"
+        if linked:
+            block += "\nBog‘liq qaydlar: " + ', '.join(f"[[{t}]]" for t in linked)
+        blocks.append(block)
+    return '\n\n---\n\n'.join(blocks)
+
+
+def _unique_slug(title):
+    base = slugify(title)[:200] or 'qayd'
+    slug = base
+    counter = 2
+    while KnowledgeNote.objects.filter(slug=slug).exists():
+        slug = f"{base}-{counter}"
+        counter += 1
+    return slug
+
+
+def _derive_title(user_text):
+    sign = _SIGN_NUMBER_RE.search(user_text or '')
+    if sign:
+        return f"{sign.group(0)} belgisi"
+    words = re.findall(r"[\w‘'’`-]+", user_text or '')
+    title = ' '.join(words[:7]).strip(' .,-')
+    if not title:
+        return 'Yangi qayd'
+    return title[0].upper() + title[1:]
+
+
+def learn_from_exchange(user_text, reply_text):
+    """Grow the knowledge graph from one Q&A exchange. Never breaks chat."""
+    try:
+        combined = f"{user_text}\n{reply_text}"
+        matched = _match_notes(combined)
+        for note in matched:
+            note.ask_count += 1
+            note.save(update_fields=['ask_count', 'updated_at'])
+        for first, second in itertools.combinations(matched, 2):
+            KnowledgeLink.objects.get_or_create(source_note=first, target_note=second)
+            KnowledgeLink.objects.get_or_create(source_note=second, target_note=first)
+
+        lowered = combined.lower()
+        hits = [kw for kw in TRAFFIC_KEYWORDS if kw in lowered]
+        if not hits:
+            return
+
+        sign = _SIGN_NUMBER_RE.search(user_text or '')
+        # A road-sign number that no existing note covers is always a new
+        # topic, even when the answer also mentioned known notes.
+        def _covers_sign(note):
+            if not sign:
+                return False
+            haystack = note.title + ' ' + ' '.join(str(a) for a in (note.aliases or []))
+            return sign.group(0) in haystack
+
+        if matched and not (sign and not any(_covers_sign(n) for n in matched)):
+            return
+        if KnowledgeNote.objects.filter(title__iexact=_derive_title(user_text)).exists():
+            return
+
+        title = _derive_title(user_text)
+        new_note = KnowledgeNote.objects.create(
+            title=title[:255],
+            slug=_unique_slug(title),
+            content=f"Savol: {user_text.strip()}\n\nAI javobi: {(reply_text or '').strip()[:4000]}",
+            aliases=[sign.group(0)] if sign else [],
+            tags=hits[:6],
+            source='auto',
+            ask_count=1,
+        )
+        for note in matched:
+            KnowledgeLink.objects.get_or_create(source_note=new_note, target_note=note)
+            KnowledgeLink.objects.get_or_create(source_note=note, target_note=new_note)
+        logger.info('AI knowledge graph: created note %r', title)
+    except Exception:
+        logger.exception('Knowledge learning failed')
+
+
+def _api_key_hint(settings_obj):
+    key = settings_obj.api_key or os.getenv('GEMINI_API_KEY') or ''
+    if not key:
+        return ''
+    if len(key) <= 8:
+        return '••••'
+    return f"{key[:4]}••••{key[-4:]}"
+
 
 def _thinking_config(model_name: str, level: str):
     """Best-effort reasoning config for the configured Gemini family."""
@@ -47,7 +176,7 @@ def _thinking_config(model_name: str, level: str):
 
 
 def generate_gemini_reply(api_key, model_name, system_prompt, conversation_history, user_message,
-                          thinking_enabled=True, thinking_level='high'):
+                          thinking_enabled=True, thinking_level='high', memory_context=''):
     """Call Gemini (with reasoning/"brain" mode) or local guidance fallback."""
     if api_key:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
@@ -69,6 +198,11 @@ def generate_gemini_reply(api_key, model_name, system_prompt, conversation_histo
         full_system_prompt = system_prompt or ''
         if thinking_enabled:
             full_system_prompt += REASONING_PROTOCOL
+        if memory_context:
+            full_system_prompt += (
+                "\n\nSIZNING BILIM BAZANGIZDAGI QAYDLAR (javobda shu faktlarga tayaning, "
+                f"mos kelmasa ularni e'tiborsiz qoldiring):\n{memory_context}"
+            )
 
         def build_payload(use_thinking):
             generation_config = {
@@ -168,6 +302,7 @@ class AISettingsView(views.APIView):
             'disclaimer_text': settings_obj.disclaimer_text,
             'thinking_enabled': settings_obj.thinking_enabled,
             'thinking_level': settings_obj.thinking_level,
+            'api_key_hint': _api_key_hint(settings_obj),
             'has_api_key': bool(settings_obj.api_key or os.getenv('GEMINI_API_KEY'))
         })
 
@@ -199,8 +334,39 @@ class AISettingsView(views.APIView):
             'model_name': settings_obj.model_name,
             'thinking_enabled': settings_obj.thinking_enabled,
             'thinking_level': settings_obj.thinking_level,
+            'api_key_hint': _api_key_hint(settings_obj),
             'has_api_key': bool(settings_obj.api_key or os.getenv('GEMINI_API_KEY')),
         })
+
+class KnowledgeNoteViewSet(viewsets.ModelViewSet):
+    """Superadmin-only CRUD for the AI knowledge graph (Obsidian-style notes)."""
+    serializer_class = KnowledgeNoteSerializer
+    permission_classes = [IsSuperAdmin]
+
+    def get_queryset(self):
+        qs = KnowledgeNote.objects.all().prefetch_related('outgoing_links__target_note', 'incoming_links__source_note')
+        query = (self.request.query_params.get('q') or '').strip().lower()
+        if query:
+            qs = [note for note in qs
+                  if query in note.title.lower()
+                  or query in (note.content or '').lower()
+                  or any(query in str(a).lower() for a in (note.aliases or []))]
+        return qs
+
+    def perform_create(self, serializer):
+        validated = serializer.validated_data
+        if not validated.get('slug'):
+            validated['slug'] = _unique_slug(validated.get('title') or 'qayd')
+        serializer.save(source='manual')
+
+    @action(detail=False, methods=['get'])
+    def stats(self, request):
+        return Response({
+            'notes': KnowledgeNote.objects.count(),
+            'links': KnowledgeLink.objects.count(),
+            'total_asks': sum(KnowledgeNote.objects.values_list('ask_count', flat=True)),
+        })
+
 
 class AIConversationViewSet(viewsets.ModelViewSet):
     serializer_class = AIConversationSerializer
@@ -260,8 +426,9 @@ class AIConversationViewSet(viewsets.ModelViewSet):
             content=user_text
         )
 
-        # Generate response
+        # Generate response (with long-term memory from the knowledge graph)
         api_key = ai_settings.api_key or os.getenv('GEMINI_API_KEY')
+        memory_context = retrieve_memory_context(user_text) if api_key else ''
         reply_text = generate_gemini_reply(
             api_key=api_key,
             model_name=ai_settings.model_name,
@@ -270,7 +437,12 @@ class AIConversationViewSet(viewsets.ModelViewSet):
             user_message=user_text,
             thinking_enabled=ai_settings.thinking_enabled,
             thinking_level=ai_settings.thinking_level,
+            memory_context=memory_context,
         )
+
+        # Learn from this exchange so the "second brain" keeps growing.
+        if api_key and not reply_text.startswith('AI xizmat'):
+            learn_from_exchange(user_text, reply_text)
 
         assistant_msg = AIMessage.objects.create(
             conversation=conversation,

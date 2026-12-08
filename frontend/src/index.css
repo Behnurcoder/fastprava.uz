@@ -131,6 +131,13 @@ html, body, #root {
   top: 2.25rem;
 }
 
+/* Same for the cabinet sidebar: its brand header must stay fully visible
+   below the fixed maintenance banner instead of being covered by it. */
+.maintenance-banner-on .sidebar-shell {
+  top: 2.25rem;
+  height: calc(100dvh - 2.25rem);
+}
+
 /* Maintenance / test-mode top banner.
    Each copy carries its own half-screen gap. The strip moves by exactly one
    copy + gap, so the second copy starts entering when the first one is half

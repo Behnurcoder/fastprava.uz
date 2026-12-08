@@ -83,7 +83,7 @@ export const Sidebar: React.FC = () => {
       <aside
         className={`${
           mobileOpen ? 'fixed inset-y-0 left-0 flex z-50 w-64' : 'hidden lg:flex sticky top-0'
-        } bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex-col justify-between transition-all duration-300 z-40 h-[100dvh] ${
+        } sidebar-shell bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex-col justify-between transition-all duration-300 z-40 h-[100dvh] ${
           !mobileOpen && collapsed ? 'w-20' : 'w-64'
         }`}
       >

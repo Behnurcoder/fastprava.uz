@@ -7,6 +7,7 @@ export const SuperadminFeatureControls: React.FC = () => {
   const { siteSettings, setSiteSettingsData } = useSiteSettings();
   const [aiEnabled, setAiEnabled] = useState(true);
   const [hasApiKey, setHasApiKey] = useState(false);
+  const [apiKeyHint, setApiKeyHint] = useState('');
   const [apiKey, setApiKey] = useState('');
   const [modelName, setModelName] = useState('gemini-3.8-flash');
   const [thinkingEnabled, setThinkingEnabled] = useState(true);
@@ -21,6 +22,7 @@ export const SuperadminFeatureControls: React.FC = () => {
       .then(({ data }) => {
         setAiEnabled(Boolean(data.is_enabled));
         setHasApiKey(Boolean(data.has_api_key));
+        setApiKeyHint(data.api_key_hint || '');
         setModelName(data.model_name || 'gemini-3.8-flash');
         setThinkingEnabled(data.thinking_enabled !== false);
         setThinkingLevel(data.thinking_level || 'high');
@@ -94,6 +96,7 @@ export const SuperadminFeatureControls: React.FC = () => {
       setAiEnabled(Boolean(data.is_enabled));
       setSiteSettingsData({ ai_enabled: Boolean(data.is_enabled) });
       setHasApiKey(Boolean(data.has_api_key));
+      setApiKeyHint(data.api_key_hint || '');
       setApiKey('');
       setNotice('AI sozlamalari saqlandi.');
     } catch (err: any) {
@@ -174,7 +177,11 @@ export const SuperadminFeatureControls: React.FC = () => {
           </label>
 
           <div className="flex items-center justify-between gap-3">
-            <span className={`text-[10px] font-bold ${hasApiKey ? 'text-emerald-700' : 'text-amber-700'}`}>{hasApiKey ? 'API kaliti sozlangan' : 'API kaliti kiritilmagan'}</span>
+            <span className={`text-[10px] font-bold ${hasApiKey ? 'text-emerald-700' : 'text-amber-700'}`}>
+              {hasApiKey
+                ? `API kaliti sozlangan${apiKeyHint ? ` (${apiKeyHint})` : ''} — kalit saqlanadi, almashtirmasangiz maydonni bo‘sh qoldiring`
+                : 'API kaliti kiritilmagan'}
+            </span>
             <button disabled={saving || loading} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50"><Save className="h-3.5 w-3.5" />Saqlash</button>
           </div>
         </form>
