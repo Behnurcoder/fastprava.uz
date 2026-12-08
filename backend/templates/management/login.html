@@ -1,0 +1,22 @@
+{% load static %}
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FastPrava — Panelga kirish</title>
+  <link rel="stylesheet" href="{% static 'management.css' %}">
+</head>
+<body class="login-page">
+  <form class="login-card" method="post">
+    {% csrf_token %}
+    <div class="brand">FASTPRAVA<span>.UZ</span></div>
+    <h1>Boshqaruv paneli</h1>
+    <p class="muted">Admin yoki superadmin login ma’lumotlaringizni kiriting.</p>
+    {% if messages %}{% for message in messages %}<div class="message error">{{ message }}</div>{% endfor %}{% endif %}
+    <label>Login<input name="username" autocomplete="username" required autofocus></label>
+    <label>Parol<input type="password" name="password" autocomplete="current-password" required></label>
+    <button class="button primary wide" type="submit">Kirish</button>
+  </form>
+</body>
+</html>

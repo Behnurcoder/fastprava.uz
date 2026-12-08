@@ -1,0 +1,45 @@
+{% extends 'management/base.html' %}
+{% block content %}
+<div class="page-heading"><div><h1>Superadmin panel</h1><p class="muted">Adminlar, ruxsatlar, monitoring va audit boshqaruvi</p></div></div>
+<section class="stats-grid">
+  <div class="stat"><span>Foydalanuvchilar</span><strong>{{ stats.total_users }}</strong></div>
+  <div class="stat"><span>Adminlar</span><strong>{{ stats.total_admins }}</strong></div>
+  <div class="stat"><span>Testlar</span><strong>{{ stats.tests_count }}</strong></div>
+  <div class="stat"><span>24 soatlik xatolar</span><strong>{{ monitoring_errors }}</strong></div>
+</section>
+<div class="two-col">
+  <section class="card" id="admins"><div class="section-heading"><div><h2>Yangi admin qo'shish</h2><p class="muted">Admin va granular ruxsatlarni birga yarating</p></div></div>
+    <form method="post" class="form-grid">{% csrf_token %}<input type="hidden" name="action" value="create_admin">
+      <label>Login<input name="username" required></label><label>Parol<input name="password" type="password" minlength="6" required></label>
+      <label>Email<input name="email" type="email"></label><label>Telefon<input name="phone_number"></label>
+      <fieldset class="permissions"><legend>Ruxsatlar</legend>{% for key,label in permission_fields %}<label class="check"><input type="checkbox" name="permissions" value="{{ key }}" {% if key in 'can_view_users,can_manage_tests,can_manage_lessons,can_manage_videos,can_manage_road_signs,can_view_attendance,can_reply_support' %}checked{% endif %}>{{ label }}</label>{% endfor %}</fieldset>
+      <button class="button primary" type="submit">Admin yaratish</button>
+    </form>
+  </section>
+  <section class="card" id="monitoring"><div class="section-heading"><div><h2>24 soatlik monitoring</h2><p class="muted">{{ monitoring_count }} ta so'rov qayd etilgan</p></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Endpoint</th><th>So'rovlar</th><th>O'rtacha</th></tr></thead><tbody>{% for item in endpoint_stats %}<tr><td><code>{{ item.method }} {{ item.endpoint }}</code></td><td>{{ item.requests }}</td><td>{{ item.average|floatformat:1 }} ms</td></tr>{% empty %}<tr><td colspan="3" class="empty">Monitoring ma'lumotlari hali yo'q.</td></tr>{% endfor %}</tbody></table></div>
+  </section>
+</div>
+<section class="card" id="admins-list"><div class="section-heading"><div><h2>Adminlar va ruxsatlar</h2><p class="muted">Parol, holat va granular huquqlarni boshqaring</p></div></div>
+  <div class="admin-list">{% for row in admins %}{% with admin=row.user %}<details class="admin-item"><summary><span><strong>{{ admin.username }}</strong> <small>{{ admin.email|default:'Email yoq' }}</small></span><span class="badge {% if admin.is_active %}success{% else %}danger{% endif %}">{% if admin.is_active %}Faol{% else %}Faol emas{% endif %}</span></summary>
+    <form method="post" class="form-grid compact">{% csrf_token %}<input type="hidden" name="action" value="update_admin"><input type="hidden" name="admin_id" value="{{ admin.id }}">
+      <label>Yangi parol<input name="password" type="password" minlength="6" placeholder="O'zgartirmaslik uchun bo'sh qoldiring"></label>
+      <label class="check"><input type="checkbox" name="is_active" {% if admin.is_active %}checked{% endif %}> Admin faol</label>
+      <fieldset class="permissions"><legend>Ruxsatlar</legend>{% for permission in row.permission_options %}<label class="check"><input type="checkbox" name="permissions" value="{{ permission.0 }}" {% if permission.2 %}checked{% endif %}>{{ permission.1 }}</label>{% endfor %}</fieldset>
+      <button class="button primary" type="submit">O'zgarishlarni saqlash</button>
+    </form>
+    <form method="post" class="delete-form">{% csrf_token %}<input type="hidden" name="action" value="delete_admin"><input type="hidden" name="admin_id" value="{{ admin.id }}"><button class="button danger-button" type="submit" onclick="return confirm('Adminni ochirishni tasdiqlaysizmi?')">Adminni o'chirish</button></form>
+  </details>{% endwith %}{% empty %}<div class="empty">Adminlar yo'q.</div>{% endfor %}</div>
+</section>
+<section class="card" id="audit"><div class="section-heading"><div><h2>Audit jurnali</h2><p class="muted">Oxirgi boshqaruv amallari</p></div></div><div class="table-wrap"><table><thead><tr><th>Vaqt</th><th>Amal</th><th>Bajaruvchi</th><th>Tafsilot</th></tr></thead><tbody>{% for log in audit_logs %}<tr><td>{{ log.created_at|date:'d.m.Y H:i' }}</td><td><span class="badge">{{ log.action }}</span></td><td>{{ log.actor.username|default:'System' }}</td><td>{{ log.details|default:'-' }}</td></tr>{% empty %}<tr><td colspan="4" class="empty">Audit yozuvlari yo'q.</td></tr>{% endfor %}</tbody></table></div></section>
+<section class="card" id="account">
+  <div class="section-heading"><div><h2>O‘z parolimni almashtirish</h2><p class="muted">Joriy parolni tasdiqlab, yangi parol o‘rnating</p></div></div>
+  <form method="post" class="form-grid">{% csrf_token %}
+    <input type="hidden" name="action" value="change_own_password">
+    <label>Joriy parol<input name="current_password" type="password" autocomplete="current-password" required></label>
+    <label>Yangi parol<input name="new_password" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>Yangi parolni tasdiqlang<input name="confirm_password" type="password" autocomplete="new-password" minlength="6" required></label>
+    <button class="button primary" type="submit">Parolni saqlash</button>
+  </form>
+</section>
+{% endblock %}

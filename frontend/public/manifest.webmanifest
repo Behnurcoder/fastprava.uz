@@ -1,0 +1,19 @@
+{
+  "name": "FASTPRAVA.UZ",
+  "short_name": "FASTPRAVA",
+  "description": "Haydovchilik imtihoniga tayyorlovchi online LMS platforma",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#2563eb",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/logo.jpg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any maskable"
+    }
+  ]
+}

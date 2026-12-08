@@ -1,0 +1,54 @@
+from django.db import models
+from django.conf import settings
+
+class AISettings(models.Model):
+    is_enabled = models.BooleanField(default=True)
+    api_key = models.CharField(max_length=255, blank=True, null=True)
+    model_name = models.CharField(max_length=100, default='gemini-1.5-flash')
+    free_daily_limit = models.PositiveIntegerField(default=5)
+    comfort_daily_limit = models.PositiveIntegerField(default=30)
+    comfort_plus_daily_limit = models.PositiveIntegerField(default=150)
+    system_prompt = models.TextField(
+        default="""Siz FASTPRAVA.UZ platformasining rasmiy haydovchilik va yo'l harakati qoidalari bo'yicha professional o'qituvchi AI assistentisiz.
+Vazifangiz:
+- O'zbekiston Respublikasi Yo'l Harakati Qoidalari (YHQ), yo'l belgilari, chiziqlari, svetofor va harakatlanish tartiblari bo'yicha tushuntirish berish.
+- Foydalanuvchilarga imtihon savollarini tushunishda, xatolarini tahlil qilishda yordam berish.
+- Javoblarni aniq, qonuniy asoslangan, xushmuomala va o'quv maqsadida berish.
+- Agar foydalanuvchi yo'l harakati va haydovchilikka aloqasi bo'lmagan mavzuda so'rasa, xushmuomalalik bilan o'z ixtisosingiz yo'l harakati ekanligini eslating."""
+    )
+    disclaimer_text = models.CharField(
+        max_length=255,
+        default="Eslatma: AI yordamchi tavsiyalari faqat o‘quv maqsadida taqdim etiladi."
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"AI Sozlamalari ({'Faol' if self.is_enabled else 'Nofaol'}, Model: {self.model_name})"
+
+class AIConversation(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='ai_conversations')
+    title = models.CharField(max_length=255, default="Yangi savol-javob")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f"{self.user.username} - {self.title}"
+
+class AIMessage(models.Model):
+    SENDER_CHOICES = [
+        ('USER', 'Foydalanuvchi'),
+        ('ASSISTANT', 'AI Yordamchi'),
+    ]
+    conversation = models.ForeignKey(AIConversation, on_delete=models.CASCADE, related_name='messages')
+    sender = models.CharField(max_length=20, choices=SENDER_CHOICES)
+    content = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at']
+
+    def __str__(self):
+        return f"{self.sender}: {self.content[:40]}..."

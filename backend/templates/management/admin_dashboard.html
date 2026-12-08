@@ -1,0 +1,38 @@
+{% extends 'management/base.html' %}
+{% block content %}
+<div class="page-heading"><div><h1>Admin panel</h1><p class="muted">Foydalanuvchilar va o‘quv platformasini boshqarish</p></div></div>
+<section class="stats-grid">
+  <div class="stat"><span>Foydalanuvchilar</span><strong>{{ stats.total_users }}</strong></div>
+  <div class="stat"><span>Bugungi tashriflar</span><strong>{{ stats.today_visits }}</strong></div>
+  <div class="stat"><span>Bloklanganlar</span><strong>{{ stats.blocked_users }}</strong></div>
+  <div class="stat"><span>Testlar</span><strong>{{ stats.tests_count }}</strong></div>
+</section>
+<section class="card" id="users">
+  <div class="section-heading"><div><h2>Foydalanuvchilar</h2><p class="muted">Oxirgi 100 ta foydalanuvchi</p></div>
+    {% if can_view_users %}<form class="search" method="get"><input name="q" value="{{ query }}" placeholder="Login, email yoki telefon"><button class="button" type="submit">Qidirish</button></form>{% endif %}
+  </div>
+  {% if not can_view_users %}<div class="empty">Sizda foydalanuvchilarni ko‘rish ruxsati yo‘q.</div>{% else %}
+  <div class="table-wrap"><table><thead><tr><th>Foydalanuvchi</th><th>Aloqa</th><th>Holat</th><th>Ro‘yxatdan o‘tgan</th><th>Amallar</th></tr></thead><tbody>
+  {% for user in users %}<tr>
+    <td><strong>{{ user.username }}</strong><small>{{ user.get_full_name|default:'—' }}</small></td>
+    <td>{{ user.email|default:'—' }}<small>{{ user.phone_number|default:'' }}</small></td>
+    <td>{% if user.profile.is_blocked %}<span class="badge danger">Bloklangan</span>{% else %}<span class="badge success">Faol</span>{% endif %}</td>
+    <td>{{ user.created_at|date:'d.m.Y H:i' }}</td>
+    <td>{% if can_edit_users %}<div class="actions">
+      <form method="post">{% csrf_token %}<input type="hidden" name="user_id" value="{{ user.id }}"><input type="hidden" name="action" value="toggle_block"><button class="button small" type="submit">{% if user.profile.is_blocked %}Ochish{% else %}Bloklash{% endif %}</button></form>
+      <form method="post" class="inline-form">{% csrf_token %}<input type="hidden" name="user_id" value="{{ user.id }}"><input type="hidden" name="action" value="reset_password"><input name="new_password" minlength="6" placeholder="Yangi parol" required><button class="button small" type="submit">Saqlash</button></form>
+    </div>{% else %}<span class="muted">Faqat ko‘rish</span>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="5" class="empty">Foydalanuvchilar topilmadi.</td></tr>{% endfor %}
+  </tbody></table></div>{% endif %}
+</section>
+<section class="card" id="account">
+  <div class="section-heading"><div><h2>O‘z parolimni almashtirish</h2><p class="muted">Joriy parolni tasdiqlab, yangi parol o‘rnating</p></div></div>
+  <form method="post" class="form-grid">{% csrf_token %}
+    <input type="hidden" name="action" value="change_own_password">
+    <label>Joriy parol<input name="current_password" type="password" autocomplete="current-password" required></label>
+    <label>Yangi parol<input name="new_password" type="password" autocomplete="new-password" minlength="6" required></label>
+    <label>Yangi parolni tasdiqlang<input name="confirm_password" type="password" autocomplete="new-password" minlength="6" required></label>
+    <button class="button primary" type="submit">Parolni saqlash</button>
+  </form>
+</section>
+{% endblock %}
