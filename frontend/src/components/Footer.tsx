@@ -5,7 +5,7 @@ import { useSiteSettings } from '../context/SiteSettingsContext';
 
 export const Footer: React.FC = () => {
   const { t } = useLanguage();
-  const { siteSettings } = useSiteSettings();
+  const { siteSettings, settingsLoaded } = useSiteSettings();
 
   return (
     <footer className="bg-slate-900 text-slate-300 pt-12 pb-8 border-t border-slate-800">
@@ -53,7 +53,7 @@ export const Footer: React.FC = () => {
               <li><a href="/tariffs" className="hover:text-white transition">FREE Tarifi</a></li>
               <li><a href="/tariffs" className="hover:text-white transition">COMFORT Tarifi</a></li>
               <li><a href="/tariffs" className="hover:text-white transition">COMFORT+ VIP Tarifi</a></li>
-              <li><a href="/ai-assistant" className="hover:text-white transition">{t.nav_ai_coach}</a></li>
+              {settingsLoaded && siteSettings.ai_enabled && <li><a href="/ai-assistant" className="hover:text-white transition">{t.nav_ai_coach}</a></li>}
               <li><a href="/support" className="hover:text-white transition">{t.nav_support}</a></li>
             </ul>
           </div>

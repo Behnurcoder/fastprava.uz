@@ -2,9 +2,18 @@ from django.contrib import admin
 from django.urls import path, include, re_path
 from django.conf import settings
 from django.conf.urls.static import static
-from django.http import FileResponse, HttpResponse
+import json
+
+from django.http import FileResponse, HttpResponse, JsonResponse
 from django.views.static import serve as static_serve
 from apps.accounts.panel_views import panel_login, panel_logout, admin_panel, superadmin_panel
+from apps.settings_monitoring.models import SiteSettings
+
+
+def android_apk_enabled():
+    site_settings = SiteSettings.objects.filter(pk=1).only('translations_json').first()
+    translations = site_settings.translations_json if site_settings and isinstance(site_settings.translations_json, dict) else {}
+    return bool(translations.get('android_apk_enabled', True))
 
 urlpatterns = [
     path('django-admin/', admin.site.urls),
@@ -27,11 +36,15 @@ urlpatterns = [
 ]
 
 if settings.DEBUG:
+    urlpatterns += [
+        re_path(r'^media/support_(attachments|replies)/', lambda request, path=None: HttpResponse(status=404)),
+    ]
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 else:
     # Shared hosting: serve uploaded media and collected static files via Django.
     urlpatterns += [
+        re_path(r'^media/support_(attachments|replies)/', lambda request, path=None: HttpResponse(status=404)),
         re_path(r'^media/(?P<path>.*)$', static_serve, {'document_root': str(settings.MEDIA_ROOT)}),
         re_path(r'^static/(?P<path>.*)$', static_serve, {'document_root': str(settings.STATIC_ROOT)}),
     ]
@@ -43,6 +56,8 @@ FRONTEND_DIST = settings.BASE_DIR.parent / 'frontend' / 'dist'
 
 
 def android_apk(request):
+    if not android_apk_enabled():
+        return HttpResponse('Android ilovasi yuklab olish vaqtincha o‘chirilgan.', status=404, content_type='text/plain; charset=utf-8')
     apk_file = FRONTEND_DIST / 'downloads' / 'fastprava-android.apk'
     if apk_file.exists():
         return FileResponse(
@@ -55,12 +70,20 @@ def android_apk(request):
 
 
 def version_json(request):
+    version_data = {'version': '0.0.0'}
     version_file = FRONTEND_DIST / 'version.json'
     if version_file.exists():
-        response = FileResponse(open(version_file, 'rb'), content_type='application/json')
-        response['Cache-Control'] = 'no-cache, must-revalidate'
-        return response
-    return HttpResponse('{"version": "0.0.0"}', content_type='application/json')
+        try:
+            version_data = json.loads(version_file.read_text(encoding='utf-8'))
+        except (OSError, json.JSONDecodeError):
+            pass
+    enabled = android_apk_enabled()
+    version_data['apk_enabled'] = enabled
+    if not enabled:
+        version_data['apkUrl'] = ''
+    response = JsonResponse(version_data)
+    response['Cache-Control'] = 'no-cache, must-revalidate'
+    return response
 
 
 def frontend_index(request, path=None):

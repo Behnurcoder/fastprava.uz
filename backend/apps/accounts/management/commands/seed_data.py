@@ -97,7 +97,7 @@ class Command(BaseCommand):
         # 2. AI Settings
         ai_settings, _ = AISettings.objects.get_or_create(id=1)
         ai_settings.is_enabled = True
-        ai_settings.model_name = "gemini-1.5-flash"
+        ai_settings.model_name = "gemini-3.8-flash"
         ai_settings.save()
 
         # 3. Announcements

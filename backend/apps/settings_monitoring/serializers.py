@@ -2,11 +2,12 @@ import re
 
 from rest_framework import serializers
 from .models import SiteSettings, Announcement, SystemMonitoring
+from apps.ai_assistant.models import AISettings
 
 # Maintenance mode is stored inside the existing `translations_json` column so
 # enabling it does not require a database migration on the shared host.
 MAINTENANCE_DEFAULTS = {
-    'uz': "Sayt test rejimida ishlamoqda. Agar xato topsangiz, adminga murojaat qiling.",
+    'uz': "Sayt test rejimida ishlamoqda. Yordam kerak bo‘lsa, Murojaatlar bo‘limidan yozing.",
     'ru': "Сайт работает в тестовом режиме. Если вы обнаружили ошибку, обратитесь к администратору.",
     'en': "The site is running in test mode. If you find an error, contact the administrator.",
 }
@@ -17,6 +18,7 @@ MAINTENANCE_FIELDS = {
     'maintenance_message_en',
     'maintenance_color',
 }
+APK_FIELDS = {'android_apk_enabled'}
 
 MAINTENANCE_DEFAULT_COLOR = '#fbbf24'
 _HEX_COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
@@ -39,13 +41,20 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
         maintenance = self._maintenance(instance)
         data['maintenance_mode'] = bool(maintenance.get('enabled'))
         for lang in ('uz', 'ru', 'en'):
-            data[f'maintenance_message_{lang}'] = (
-                maintenance.get(f'message_{lang}') or MAINTENANCE_DEFAULTS[lang]
-            )
+            message = maintenance.get(f'message_{lang}')
+            old_default = "Sayt test rejimida ishlamoqda. Agar xato topsangiz, adminga murojaat qiling." if lang == 'uz' else None
+            data[f'maintenance_message_{lang}'] = MAINTENANCE_DEFAULTS[lang] if not message or message == old_default else message
         stored_color = str(maintenance.get('color') or '')
         data['maintenance_color'] = (
             stored_color if _HEX_COLOR_RE.match(stored_color) else MAINTENANCE_DEFAULT_COLOR
         )
+        data['android_apk_enabled'] = (
+            bool(instance.translations_json.get('android_apk_enabled', True))
+            if isinstance(instance.translations_json, dict) else True
+        )
+        data['ai_enabled'] = AISettings.objects.filter(pk=1).values_list('is_enabled', flat=True).first()
+        if data['ai_enabled'] is None:
+            data['ai_enabled'] = True
         return data
 
     def update(self, instance, validated_data):
@@ -56,7 +65,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
                 validated_data.pop(img_field, None)
 
         initial = self.initial_data or {}
-        if any(field in initial for field in MAINTENANCE_FIELDS):
+        if any(field in initial for field in MAINTENANCE_FIELDS | APK_FIELDS):
             translations = dict(instance.translations_json or {})
             maintenance = dict(translations.get('maintenance') or {})
             if 'maintenance_mode' in initial:
@@ -73,7 +82,14 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
                 color_value = str(initial.get('maintenance_color') or '').strip()
                 if _HEX_COLOR_RE.match(color_value):
                     maintenance['color'] = color_value.lower()
-            translations['maintenance'] = maintenance
+            if any(field in initial for field in MAINTENANCE_FIELDS):
+                translations['maintenance'] = maintenance
+            if 'android_apk_enabled' in initial:
+                raw_enabled = initial.get('android_apk_enabled')
+                if isinstance(raw_enabled, str):
+                    translations['android_apk_enabled'] = raw_enabled.strip().lower() in ('1', 'true', 'yes', 'on')
+                else:
+                    translations['android_apk_enabled'] = bool(raw_enabled)
             validated_data['translations_json'] = translations
 
         return super().update(instance, validated_data)

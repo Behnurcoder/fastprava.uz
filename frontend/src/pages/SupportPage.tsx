@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
+import { SupportImage } from '../components/SupportImage';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { MessageSquare, Send, Paperclip, CheckCircle2, Clock, XCircle, AlertCircle, Plus } from 'lucide-react';
@@ -25,6 +26,7 @@ export const SupportPage: React.FC = () => {
 
   // Reply state
   const [replyText, setReplyText] = useState('');
+  const [replyAttachment, setReplyAttachment] = useState<File | null>(null);
   const [replying, setReplying] = useState(false);
 
   useEffect(() => {
@@ -58,6 +60,7 @@ export const SupportPage: React.FC = () => {
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!message.trim() && !attachment) return;
     setCreating(true);
 
     const formData = new FormData();
@@ -86,14 +89,18 @@ export const SupportPage: React.FC = () => {
   };
 
   const handleSendReply = async () => {
-    if (!replyText.trim() || !selectedTicket) return;
+    if ((!replyText.trim() && !replyAttachment) || !selectedTicket) return;
     setReplying(true);
 
     try {
-      await apiClient.post(`/support/tickets/${selectedTicket.id}/reply/`, {
-        message: replyText.trim(),
+      const formData = new FormData();
+      formData.append('message', replyText.trim());
+      if (replyAttachment) formData.append('attachment', replyAttachment);
+      await apiClient.post(`/support/tickets/${selectedTicket.id}/reply/`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
       setReplyText('');
+      setReplyAttachment(null);
       // Reload ticket detail
       const res = await apiClient.get(`/support/tickets/${selectedTicket.id}/`);
       setSelectedTicket(res.data);
@@ -203,17 +210,7 @@ export const SupportPage: React.FC = () => {
                     <span>{new Date(selectedTicket.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
                   <p className="text-slate-800 leading-relaxed whitespace-pre-wrap">{selectedTicket.message}</p>
-                  {selectedTicket.attachment && (
-                    <a
-                      href={selectedTicket.attachment}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center space-x-1 text-brand-600 font-semibold underline text-[11px] pt-1"
-                    >
-                      <Paperclip className="w-3.5 h-3.5" />
-                      <span>{t.attached_file}</span>
-                    </a>
-                  )}
+                  <SupportImage url={selectedTicket.attachment} alt="Murojaat rasmi" />
                 </div>
 
                 {/* Replies */}
@@ -233,12 +230,18 @@ export const SupportPage: React.FC = () => {
                       <span>{new Date(reply.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                     </div>
                     <p className="text-slate-800 leading-relaxed whitespace-pre-wrap">{reply.message}</p>
+                    <SupportImage url={reply.attachment} alt="Yuborilgan rasm" />
                   </div>
                 ))}
               </div>
 
               {/* Reply Input Box */}
               <div className="p-3 border-t border-slate-100 bg-white flex items-center space-x-2">
+                <label className="cursor-pointer rounded-xl p-2.5 text-slate-500 hover:bg-slate-100" title="Rasm biriktirish">
+                  <Paperclip className="w-4 h-4" />
+                  <input type="file" accept="image/*" className="hidden" onChange={(e) => setReplyAttachment(e.target.files?.[0] || null)} />
+                </label>
+                {replyAttachment && <span className="max-w-24 truncate text-[10px] text-slate-500">{replyAttachment.name}</span>}
                 <input
                   type="text"
                   placeholder={t.write_reply}
@@ -249,7 +252,7 @@ export const SupportPage: React.FC = () => {
                 />
                 <button
                   onClick={handleSendReply}
-                  disabled={!replyText.trim() || replying}
+                  disabled={(!replyText.trim() && !replyAttachment) || replying}
                   className="p-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm transition disabled:opacity-50"
                 >
                   <Send className="w-4 h-4" />
@@ -300,7 +303,6 @@ export const SupportPage: React.FC = () => {
                 <label className="block font-semibold text-slate-700 mb-1">{t.message}</label>
                 <textarea
                   rows={4}
-                  required
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   placeholder={t.message_placeholder}
@@ -309,9 +311,10 @@ export const SupportPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">{t.attach_file}</label>
+                <label className="block font-semibold text-slate-700 mb-1">Rasm biriktirish (ixtiyoriy)</label>
                 <input
                   type="file"
+                  accept="image/*"
                   onChange={(e) => setAttachment(e.target.files?.[0] || null)}
                   className="w-full text-slate-500 text-xs"
                 />
@@ -320,7 +323,7 @@ export const SupportPage: React.FC = () => {
               <div className="flex gap-2 pt-2">
                 <button
                   type="submit"
-                  disabled={creating}
+                  disabled={creating || (!message.trim() && !attachment)}
                   className="flex-1 py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl shadow-sm transition"
                 >
                   {creating ? t.loading : t.send}

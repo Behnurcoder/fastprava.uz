@@ -20,6 +20,8 @@ export interface SiteSettingsData {
   maintenance_message_ru?: string;
   maintenance_message_en?: string;
   maintenance_color?: string;
+  android_apk_enabled?: boolean;
+  ai_enabled?: boolean;
 }
 
 const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
@@ -33,14 +35,17 @@ const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   instagram_link: 'https://instagram.com/fastprava.uz',
   footer_text_uz: 'FASTPRAVA.UZ — barcha huquqlar himoyalangan.',
   maintenance_mode: false,
-  maintenance_message_uz: "Sayt test rejimida ishlamoqda. Agar xato topsangiz, adminga murojaat qiling.",
+  maintenance_message_uz: "Sayt test rejimida ishlamoqda. Yordam kerak bo‘lsa, Murojaatlar bo‘limidan yozing.",
   maintenance_message_ru: "Сайт работает в тестовом режиме. Если вы обнаружили ошибку, обратитесь к администратору.",
   maintenance_message_en: "The site is running in test mode. If you find an error, contact the administrator.",
   maintenance_color: '#fbbf24',
+  android_apk_enabled: true,
+  ai_enabled: true,
 };
 
 interface SiteSettingsContextValue {
   siteSettings: SiteSettingsData;
+  settingsLoaded: boolean;
   refreshSiteSettings: () => Promise<void>;
   setSiteSettingsData: (data: Partial<SiteSettingsData>) => void;
 }
@@ -49,6 +54,7 @@ const SiteSettingsContext = createContext<SiteSettingsContextValue | undefined>(
 
 export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [siteSettings, setSiteSettings] = useState<SiteSettingsData>(DEFAULT_SITE_SETTINGS);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
   const refreshSiteSettings = async () => {
     try {
@@ -58,6 +64,8 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
       }
     } catch {
       // keep defaults if unreachable
+    } finally {
+      setSettingsLoaded(true);
     }
   };
 
@@ -67,6 +75,8 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
   useEffect(() => {
     refreshSiteSettings();
+    const interval = window.setInterval(refreshSiteSettings, 30000);
+    return () => window.clearInterval(interval);
   }, []);
 
   useEffect(() => {
@@ -76,7 +86,7 @@ export const SiteSettingsProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }, [siteSettings.site_name]);
 
   return (
-    <SiteSettingsContext.Provider value={{ siteSettings, refreshSiteSettings, setSiteSettingsData }}>
+    <SiteSettingsContext.Provider value={{ siteSettings, settingsLoaded, refreshSiteSettings, setSiteSettingsData }}>
       {children}
     </SiteSettingsContext.Provider>
   );

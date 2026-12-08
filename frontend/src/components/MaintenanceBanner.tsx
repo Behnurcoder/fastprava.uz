@@ -27,7 +27,7 @@ export const MaintenanceBanner: React.FC = () => {
 
   if (!bannerEnabled) return null;
 
-  const fallback = "Sayt test rejimida ishlamoqda. Agar xato topsangiz, adminga murojaat qiling.";
+  const fallback = "Sayt test rejimida ishlamoqda. Yordam kerak bo‘lsa, Murojaatlar bo‘limidan yozing.";
   const message = (
     language === 'ru'
       ? siteSettings.maintenance_message_ru

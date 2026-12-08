@@ -4,10 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PasswordInput } from '../components/PasswordInput';
 import { useSiteSettings } from '../context/SiteSettingsContext';
+import { SuperadminFeatureControls } from '../components/SuperadminFeatureControls';
+import { SuperadminSupportInbox } from '../components/SuperadminSupportInbox';
 import {
   Shield, Server, Activity, Users, Settings, FileText, Plus,
   Search, Lock, CheckCircle2, XCircle, AlertTriangle, RefreshCw,
-  Key, Sparkles, Database, Clock, Pencil, Trash2
+  Key, Sparkles, Database, Clock, Pencil, Trash2, MessageSquare
 } from 'lucide-react';
 
 export const SuperadminDashboardPage: React.FC = () => {
@@ -15,7 +17,7 @@ export const SuperadminDashboardPage: React.FC = () => {
   const { language } = useLanguage();
   const { setSiteSettingsData } = useSiteSettings();
   const tx = (uz: string, ru: string, en: string) => language === 'ru' ? ru : language === 'en' ? en : uz;
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'admins' | 'users' | 'settings' | 'audit'>('monitoring');
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'admins' | 'users' | 'settings' | 'support' | 'audit'>('monitoring');
 
   // Stats & Monitoring state
   const [superStats, setSuperStats] = useState<any>(null);
@@ -59,7 +61,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       can_manage_videos: true,
       can_manage_road_signs: true,
       can_view_attendance: true,
-      can_reply_support: true,
+      can_reply_support: false,
       can_view_reports: true,
     }
   });
@@ -132,7 +134,7 @@ export const SuperadminDashboardPage: React.FC = () => {
         permissions: {
           can_view_users: true, can_edit_users: false, can_manage_tests: true, can_delete_tests: false,
           can_manage_lessons: true, can_manage_videos: true, can_manage_road_signs: true,
-          can_view_attendance: true, can_reply_support: true, can_view_reports: true,
+          can_view_attendance: true, can_reply_support: false, can_view_reports: true,
         }
       });
       loadAdmins();
@@ -221,7 +223,6 @@ export const SuperadminDashboardPage: React.FC = () => {
     { key: 'can_manage_videos', label: tx("Amaliy videolarni qo'shish va tahrirlash", 'Добавление и редактирование практических видео', 'Add and edit practical videos') },
     { key: 'can_manage_road_signs', label: tx("Yo‘l belgilarini qo'shish va tahrirlash", 'Добавление и редактирование дорожных знаков', 'Add and edit road signs') },
     { key: 'can_view_attendance', label: tx('Davomatni ko‘rish', 'Просмотр посещаемости', 'View attendance') },
-    { key: 'can_reply_support', label: tx('Murojaatlarga javob berish', 'Ответы на обращения', 'Reply to requests') },
     { key: 'can_view_reports', label: tx('Hisobotlarni ko‘rish', 'Просмотр отчётов', 'View reports') },
     { key: 'can_manage_tariffs', label: tx('Tariflarni boshqarish', 'Управление тарифами', 'Manage plans') },
   ];
@@ -362,6 +363,7 @@ export const SuperadminDashboardPage: React.FC = () => {
           { id: 'admins', label: tx('Adminlar & Granular Ruxsatlar', 'Администраторы и права доступа', 'Admins & granular permissions'), icon: Key },
           { id: 'users', label: tx('Barcha Foydalanuvchilar', 'Все пользователи', 'All users'), icon: Users },
           { id: 'settings', label: tx('Sayt Sozlamalari', 'Настройки сайта', 'Site settings'), icon: Settings },
+          { id: 'support', label: tx('Foydalanuvchi murojaatlari', 'Обращения пользователей', 'User messages'), icon: MessageSquare },
           { id: 'audit', label: tx('Xavfsizlik Audit Jurnali', 'Журнал аудита безопасности', 'Security audit log'), icon: FileText },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -688,6 +690,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       {/* TAB 4: SITE SETTINGS */}
       {activeTab === 'settings' && siteSettings && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
+          <SuperadminFeatureControls />
           <div className="flex justify-between items-center pb-2 border-b border-slate-100">
             <div>
               <h3 className="font-extrabold text-base text-slate-900">Sayt Global Sozlamalari</h3>
@@ -892,6 +895,8 @@ export const SuperadminDashboardPage: React.FC = () => {
           </form>
         </div>
       )}
+
+      {activeTab === 'support' && <SuperadminSupportInbox />}
 
       {/* TAB 5: AUDIT LOG */}
       {activeTab === 'audit' && (

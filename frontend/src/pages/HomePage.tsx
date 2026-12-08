@@ -14,7 +14,7 @@ import { IPhoneShowcase } from '../components/IPhoneShowcase';
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
   const { t, language } = useLanguage();
-  const { siteSettings } = useSiteSettings();
+  const { siteSettings, settingsLoaded } = useSiteSettings();
   const homeCopy = language === 'ru' ? {
     badge: 'Новые стандарты YHXX Узбекистана 2026', title: 'Avto FastPrava LMS: уверенность на экзамене по вождению!', subtitle: 'Интерактивные тесты, видеоуроки, дорожные знаки и умный AI-помощник на одной платформе.', start: 'Бесплатная регистрация', about: 'О платформе', questions: 'Официальная база вопросов', timer: 'Серверный таймер', ai: 'AI-тренер', aboutBadge: 'О платформе', aboutTitle: 'Что такое FASTPRAVA.UZ и какие возможности она даёт?', examsTitle: 'Симулятор шаблонных и смешанных экзаменов', contactSuccess: 'Ваше сообщение принято! Мы скоро свяжемся с вами.', send: 'Отправить сообщение'
   } : language === 'en' ? {
@@ -67,6 +67,12 @@ export const HomePage: React.FC = () => {
       svgColor: "text-amber-600 bg-amber-50 dark:bg-amber-950/50 dark:text-amber-400"
     }
   ];
+  const homeSubtitle = settingsLoaded && !siteSettings.ai_enabled
+    ? tx("Interaktiv testlar, video darsliklar va yo'l belgilari bir platformada.", 'Интерактивные тесты, видеоуроки и дорожные знаки на одной платформе.', 'Interactive tests, video lessons and road signs in one platform.')
+    : homeCopy.subtitle;
+  const visibleFaqItems = settingsLoaded && !siteSettings.ai_enabled
+    ? faqItems.filter((item) => !/\bAI\b|sun['’]iy intellekt|AI-тренер|интеллектуальн/i.test(`${item.q} ${item.a}`))
+    : faqItems;
 
   const licenseCategories = [
     {
@@ -128,7 +134,7 @@ export const HomePage: React.FC = () => {
               </h1>
 
               <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed">
-                {homeCopy.subtitle}
+                {homeSubtitle}
               </p>
 
               <div className="flex flex-wrap gap-4 pt-2">
@@ -159,10 +165,10 @@ export const HomePage: React.FC = () => {
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <span>{homeCopy.timer}</span>
                 </div>
-                <div className="flex items-center space-x-2">
+                {settingsLoaded && siteSettings.ai_enabled && <div className="flex items-center space-x-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0" />
                   <span>{homeCopy.ai}</span>
-                </div>
+                </div>}
               </div>
             </div>
 
@@ -175,7 +181,7 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* MOBILE APP DOWNLOAD */}
-      <section id="download" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      {settingsLoaded && siteSettings.android_apk_enabled !== false && <section id="download" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="relative overflow-hidden rounded-3xl border border-emerald-900/50 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 px-5 py-8 sm:p-10 lg:p-12 shadow-2xl">
           <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-28 -left-20 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" />
@@ -344,7 +350,7 @@ export const HomePage: React.FC = () => {
             </div>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* SECTION 1: SAYT HAQIDA (ABOUT) */}
       <section id="about" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
@@ -381,7 +387,7 @@ export const HomePage: React.FC = () => {
             </p>
           </div>
 
-          <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition space-y-4">
+          {settingsLoaded && siteSettings.ai_enabled && <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition space-y-4">
             <div className="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xl">
               🤖
             </div>
@@ -389,7 +395,7 @@ export const HomePage: React.FC = () => {
             <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
               {tx("Murakkab chorraha yoki chalkash savolga duch keldingizmi? Sun'iy intellekt murabbiyimiz qoidani o'quvchi tilida batafsil izohlaydi.", 'Сложный перекрёсток или непонятный вопрос? Наш AI-тренер подробно объяснит правило простым языком.', 'Confused by an intersection or a difficult question? Our AI coach explains the rule in simple language.')}
             </p>
-          </div>
+          </div>}
         </div>
       </section>
 
@@ -523,11 +529,11 @@ export const HomePage: React.FC = () => {
             <p className="text-slate-400 leading-relaxed">{tx("Har bir o'quvchining tizimda o'tkazgan real vaqti har daqiqada avtomatik qayd etib boriladi.", 'Реальное время каждого ученика в системе автоматически фиксируется каждую минуту.', "Each learner's actual time in the system is recorded automatically every minute.")}</p>
           </div>
 
-          <div className="p-5 bg-slate-800/80 rounded-2xl border border-slate-700 space-y-2">
+          {settingsLoaded && siteSettings.ai_enabled && <div className="p-5 bg-slate-800/80 rounded-2xl border border-slate-700 space-y-2">
             <div className="text-brand-400 font-extrabold text-lg">03. 24/7 AI {tx('murabbiy', 'тренер', 'coach')}</div>
             <h4 className="font-bold text-white text-sm">{tx("Shaxsiy intellektual o'qituvchi", 'Персональный интеллектуальный преподаватель', 'Personal intelligent tutor')}</h4>
             <p className="text-slate-400 leading-relaxed">{tx("Istagan qoida yoki belgi bo'yicha savol bering, AI aniq qonuniy javob va tushuntirish taqdim etadi.", 'Задайте вопрос о любом правиле или знаке — AI даст точный ответ и объяснение.', 'Ask about any rule or sign and AI will provide an accurate answer and explanation.')}</p>
-          </div>
+          </div>}
 
           <div className="p-5 bg-slate-800/80 rounded-2xl border border-slate-700 space-y-2">
             <div className="text-brand-400 font-extrabold text-lg">04. {tx('Uch tilli tizim', 'Трёхъязычная система', 'Three-language system')}</div>
@@ -552,7 +558,7 @@ export const HomePage: React.FC = () => {
         </div>
 
         <div className="space-y-4">
-          {faqItems.map((item, idx) => {
+          {visibleFaqItems.map((item, idx) => {
             const isOpen = openFaq === idx;
             return (
               <div

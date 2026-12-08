@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
   Shield, LogOut, Globe, Menu, X, Bot, Sparkles,
   LayoutDashboard, Sun, Moon, ArrowRight,
@@ -18,6 +19,7 @@ export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
+  const { siteSettings, settingsLoaded } = useSiteSettings();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -70,10 +72,10 @@ export const Navbar: React.FC = () => {
               <Link to="/mixed-tests" className={centerLinkClass}>{t.nav_mixed_tests}</Link>
               <Link to="/lessons" className={centerLinkClass}>{t.nav_lessons}</Link>
               <Link to="/road-signs" className={centerLinkClass}>{t.nav_signs}</Link>
-              <Link to="/ai-assistant" className={`${centerLinkClass} flex items-center gap-1 text-indigo-300 hover:text-indigo-200`}>
+              {settingsLoaded && siteSettings.ai_enabled && <Link to="/ai-assistant" className={`${centerLinkClass} flex items-center gap-1 text-indigo-300 hover:text-indigo-200`}>
                 <Bot className="h-3.5 w-3.5" />
                 <span>{t.nav_ai_coach}</span>
-              </Link>
+              </Link>}
               <Link to="/tariffs" className={`${centerLinkClass} flex items-center gap-1 text-amber-300 hover:text-amber-200`}>
                 <Sparkles className="h-3.5 w-3.5" />
                 <span>{t.nav_tariffs}</span>
@@ -224,10 +226,10 @@ export const Navbar: React.FC = () => {
                 <Link to="/favorites" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">{t.nav_favorites}</Link>
                 <Link to="/lessons" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">{t.nav_lessons}</Link>
                 <Link to="/road-signs" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">{t.nav_signs}</Link>
-                <Link to="/ai-assistant" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-indigo-300 transition hover:bg-white/10">{t.nav_ai_coach}</Link>
+                {settingsLoaded && siteSettings.ai_enabled && <Link to="/ai-assistant" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-1.5 rounded-2xl px-4 py-2.5 text-sm font-semibold text-indigo-300 transition hover:bg-white/10">{t.nav_ai_coach}</Link>}
                 <Link to="/practical-videos" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">{t.nav_practical}</Link>
                 <Link to="/attendance" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">{t.nav_attendance}</Link>
-                <Link to="/support" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">{t.nav_support}</Link>
+                {user.role === 'USER' && <Link to="/support" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">{t.nav_support}</Link>}
                 <Link to="/profile" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10 hover:text-white">{t.nav_profile_settings}</Link>
                 {user.role === 'SUPERADMIN' && (
                   <Link to="/superadmin" onClick={() => setMobileMenuOpen(false)} className="block rounded-2xl px-4 py-2.5 text-sm font-bold text-red-300 transition hover:bg-red-500/15">{t.nav_superadmin}</Link>

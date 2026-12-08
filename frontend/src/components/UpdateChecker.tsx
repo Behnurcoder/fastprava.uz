@@ -45,6 +45,7 @@ function isNativeApp(): boolean {
 interface ServerVersion {
   version: string;
   apkUrl: string;
+  apk_enabled?: boolean;
 }
 
 export const UpdateChecker: React.FC = () => {
@@ -72,6 +73,11 @@ export const UpdateChecker: React.FC = () => {
       if (!res.ok) return;
       const data = (await res.json()) as ServerVersion;
       if (!data?.version) return;
+      if (isNativeApp() && data.apk_enabled === false) {
+        setUpdate(null);
+        setSwDetected(false);
+        return;
+      }
       if (compareVersions(data.version, APP_VERSION) <= 0) return;
       if (dismissedStorage()?.getItem(DISMISSED_KEY) === data.version) return;
       setUpdate({

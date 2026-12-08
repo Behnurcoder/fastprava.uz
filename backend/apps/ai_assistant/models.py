@@ -4,7 +4,7 @@ from django.conf import settings
 class AISettings(models.Model):
     is_enabled = models.BooleanField(default=True)
     api_key = models.CharField(max_length=255, blank=True, null=True)
-    model_name = models.CharField(max_length=100, default='gemini-1.5-flash')
+    model_name = models.CharField(max_length=100, default='gemini-3.8-flash')
     free_daily_limit = models.PositiveIntegerField(default=5)
     comfort_daily_limit = models.PositiveIntegerField(default=30)
     comfort_plus_daily_limit = models.PositiveIntegerField(default=150)

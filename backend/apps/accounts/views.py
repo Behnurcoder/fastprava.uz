@@ -15,7 +15,6 @@ from .serializers import (
 from .permissions import IsSuperAdmin, IsAdminOrSuperAdmin, HasGranularPermission
 from apps.tests_quiz.models import TestAttempt, Test, Question
 from apps.materials.models import Lesson, PracticalVideo, RoadSign, LessonProgress
-from apps.support.models import SupportTicket, TicketStatus
 from apps.attendance.models import Attendance
 from apps.subscriptions.models import UserSubscription, SubscriptionPlan, PlanCode
 
@@ -428,7 +427,6 @@ class AdminDashboardStatsView(views.APIView):
         
         tests_taken_count = TestAttempt.objects.count()
         avg_score = TestAttempt.objects.aggregate(Avg('score_percentage'))['score_percentage__avg'] or 0.0
-        new_tickets = SupportTicket.objects.filter(status=TicketStatus.NEW).count()
         total_lessons = Lesson.objects.count()
 
         return Response({
@@ -437,7 +435,6 @@ class AdminDashboardStatsView(views.APIView):
             'today_registered': today_registered,
             'tests_taken_count': tests_taken_count,
             'avg_score': round(avg_score, 1),
-            'new_tickets_count': new_tickets,
             'total_lessons': total_lessons,
         })
 

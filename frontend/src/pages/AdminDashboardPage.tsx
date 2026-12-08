@@ -203,7 +203,6 @@ export const AdminDashboardPage: React.FC = () => {
     { id: 'signs', label: tx('Yo‘l belgilari', 'Дорожные знаки', 'Road signs'), icon: ShieldCheck, permission: 'can_manage_road_signs' },
     { id: 'practical', label: t.practical_title, icon: Play, permission: 'can_manage_videos' },
     { id: 'attendance', label: t.attendance_title, icon: Clock, permission: 'can_view_attendance' },
-    { id: 'support', label: tx('Murojaatlar', 'Обращения', 'Requests'), icon: MessageSquare, permission: 'can_reply_support' },
   ].filter((tab) => (tab.visible !== undefined ? tab.visible : !tab.permission || can(tab.permission)));
 
   const handleDownloadTemplate = async (type: string) => {
@@ -790,7 +789,7 @@ export const AdminDashboardPage: React.FC = () => {
       {activeTab === 'overview' && (
         <div className="space-y-6">
           {can('can_view_reports') ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
               <span className="text-xs text-slate-400 font-semibold block">{tx("Jami o'quvchilar", 'Всего учащихся', 'Total learners')}</span>
               <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{stats?.total_users || 0}</p>
@@ -809,11 +808,6 @@ export const AdminDashboardPage: React.FC = () => {
               <span className="text-[11px] text-slate-500 block mt-1">{tx("O'rtacha natija:", 'Средний результат:', 'Average score:')} {stats?.avg_score || 0}%</span>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
-              <span className="text-xs text-slate-400 font-semibold block">{tx('Yangi murojaatlar', 'Новые обращения', 'New requests')}</span>
-              <p className="text-2xl font-extrabold text-amber-600 mt-1">{stats?.new_tickets_count || 0}</p>
-              <span className="text-[11px] text-slate-400 block mt-1">{tx('Javob berilishi kutilmoqda', 'Ожидают ответа', 'Awaiting a reply')}</span>
-            </div>
           </div>
           ) : (
             <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm text-xs text-slate-500 dark:text-slate-400">

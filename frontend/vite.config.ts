@@ -9,6 +9,8 @@ export default defineConfig({
       '/panel': 'http://localhost:8000',
       '/django-admin': 'http://localhost:8000',
       '/media': 'http://localhost:8000',
+      '/downloads/fastprava-android.apk': 'http://localhost:8000',
+      '/version.json': 'http://localhost:8000',
     },
   },
 })

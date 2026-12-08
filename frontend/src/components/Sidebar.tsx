@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useTheme } from '../context/ThemeContext';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
   Award, BookOpen, ShieldCheck, Play, Clock, MessageSquare,
   Bot, User, Sparkles, LayoutDashboard, Shield, LogOut, Sun, Moon,
@@ -13,6 +14,7 @@ export const Sidebar: React.FC = () => {
   const { user, logout } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const { theme, toggleTheme } = useTheme();
+  const { siteSettings, settingsLoaded } = useSiteSettings();
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -54,7 +56,10 @@ export const Sidebar: React.FC = () => {
     { to: '/ai-assistant', label: t.nav_ai_coach, icon: Bot, highlight: true },
     { to: '/tariffs', label: t.nav_tariffs, icon: Sparkles },
     { to: '/profile', label: t.nav_profile_settings, icon: User },
-  ];
+  ].filter((link) =>
+    (link.to !== '/ai-assistant' || (settingsLoaded && siteSettings.ai_enabled)) &&
+    (link.to !== '/support' || user?.role === 'USER')
+  );
 
   return (
     <>

@@ -1,20 +1,24 @@
 import os
+import logging
 import requests
 from django.utils import timezone
 from rest_framework import viewsets, views, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import NotFound
 from .models import AISettings, AIConversation, AIMessage
 from .serializers import AISettingsSerializer, AIConversationSerializer, AIMessageSerializer
 from apps.accounts.permissions import IsSuperAdmin
 from apps.subscriptions.models import UserSubscription, PlanCode
 
+logger = logging.getLogger(__name__)
+
 def generate_gemini_reply(api_key, model_name, system_prompt, conversation_history, user_message):
-    """Calls Gemini REST API or provides intelligent educational response"""
+    """Call Gemini and use local guidance only when no API key is configured."""
     if api_key:
         try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={api_key}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
             contents = []
             
             # Add conversation history
@@ -41,13 +45,15 @@ def generate_gemini_reply(api_key, model_name, system_prompt, conversation_histo
                 }
             }
 
-            resp = requests.post(url, json=payload, timeout=15)
+            resp = requests.post(url, json=payload, headers={'x-goog-api-key': api_key}, timeout=30)
             if resp.status_code == 200:
                 data = resp.json()
-                text = data['candidates'][0]['content']['parts'][0]['text']
-                return text
-        except Exception:
-            pass
+                return data['candidates'][0]['content']['parts'][0]['text']
+            logger.warning('Gemini API returned HTTP %s: %s', resp.status_code, resp.text[:500])
+            return f"AI xizmatida xatolik yuz berdi (HTTP {resp.status_code}). Superadmin API kaliti va model nomini tekshirsin."
+        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
+            logger.exception('Gemini API request failed')
+            return 'AI xizmatiga ulanib bo‘lmadi. Internet ulanishi va Gemini API sozlamalarini tekshiring.'
 
     # Intelligent educational fallback for traffic rules
     msg_lower = user_message.lower()
@@ -97,18 +103,33 @@ class AISettingsView(views.APIView):
         data = request.data
         if 'is_enabled' in data: settings_obj.is_enabled = data['is_enabled']
         if 'api_key' in data and data['api_key']: settings_obj.api_key = data['api_key']
-        if 'model_name' in data: settings_obj.model_name = data['model_name']
+        if 'model_name' in data:
+            model_name = str(data['model_name']).strip()
+            if not model_name:
+                return Response({'model_name': ['Model nomi bo‘sh bo‘lishi mumkin emas.']}, status=status.HTTP_400_BAD_REQUEST)
+            settings_obj.model_name = model_name
         if 'free_daily_limit' in data: settings_obj.free_daily_limit = int(data['free_daily_limit'])
         if 'comfort_daily_limit' in data: settings_obj.comfort_daily_limit = int(data['comfort_daily_limit'])
         if 'comfort_plus_daily_limit' in data: settings_obj.comfort_plus_daily_limit = int(data['comfort_plus_daily_limit'])
         if 'system_prompt' in data: settings_obj.system_prompt = data['system_prompt']
         settings_obj.save()
 
-        return Response({'message': 'AI sozlamalari muvaffaqiyatli saqlandi!'})
+        return Response({
+            'message': 'AI sozlamalari muvaffaqiyatli saqlandi!',
+            'is_enabled': settings_obj.is_enabled,
+            'model_name': settings_obj.model_name,
+            'has_api_key': bool(settings_obj.api_key or os.getenv('GEMINI_API_KEY')),
+        })
 
 class AIConversationViewSet(viewsets.ModelViewSet):
     serializer_class = AIConversationSerializer
     permission_classes = [IsAuthenticated]
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        settings_obj, _ = AISettings.objects.get_or_create(id=1)
+        if not settings_obj.is_enabled:
+            raise NotFound('AI xizmati hozircha mavjud emas.')
 
     def get_queryset(self):
         return AIConversation.objects.filter(user=self.request.user).prefetch_related('messages')

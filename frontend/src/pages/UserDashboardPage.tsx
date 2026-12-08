@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
+import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
   Car, Award, CheckCircle2, XCircle, Clock, BookOpen, ShieldCheck,
   Play, MessageSquare, Bot, User, Sparkles, TrendingUp, ArrowRight
@@ -10,6 +11,7 @@ import {
 
 export const UserDashboardPage: React.FC = () => {
   const { user } = useAuth();
+  const { siteSettings, settingsLoaded } = useSiteSettings();
   const { t, language } = useLanguage();
   const tx = (uz: string, ru: string, en: string) => language === 'ru' ? ru : language === 'en' ? en : uz;
   const [stats, setStats] = useState<any>(null);
@@ -191,7 +193,7 @@ export const UserDashboardPage: React.FC = () => {
             <p className="text-xs text-slate-500 mt-1">{t.module_attendance_desc}</p>
           </Link>
 
-          <Link
+          {user?.role === 'USER' && <Link
             to="/support"
             className="p-5 bg-white rounded-2xl border border-slate-200 hover:border-brand-500 hover:shadow-md transition group"
           >
@@ -200,9 +202,9 @@ export const UserDashboardPage: React.FC = () => {
             </div>
             <h3 className="font-bold text-sm text-slate-900 group-hover:text-brand-600 transition">7. {t.module_support}</h3>
             <p className="text-xs text-slate-500 mt-1">{t.module_support_desc}</p>
-          </Link>
+          </Link>}
 
-          <Link
+          {settingsLoaded && siteSettings.ai_enabled && <Link
             to="/ai-assistant"
             className="p-5 bg-white rounded-2xl border border-slate-200 hover:border-brand-500 hover:shadow-md transition group"
           >
@@ -211,7 +213,7 @@ export const UserDashboardPage: React.FC = () => {
             </div>
             <h3 className="font-bold text-sm text-slate-900 group-hover:text-brand-600 transition">8. {t.module_ai}</h3>
             <p className="text-xs text-slate-500 mt-1">{t.module_ai_desc}</p>
-          </Link>
+          </Link>}
 
           <Link
             to="/profile"

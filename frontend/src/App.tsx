@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SiteSettingsProvider } from './context/SiteSettingsContext';
+import { useSiteSettings } from './context/SiteSettingsContext';
 import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { Footer } from './components/Footer';
@@ -116,6 +117,20 @@ const SuperadminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) 
   return <>{children}</>;
 };
 
+const AIAvailableRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { siteSettings, settingsLoaded } = useSiteSettings();
+  if (!settingsLoaded) return <div className="py-20 text-center text-xs text-slate-400">Yuklanmoqda...</div>;
+  if (!siteSettings.ai_enabled) return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+};
+
+const UserSupportRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading } = useAuth();
+  if (loading) return <div className="py-20 text-center text-xs text-slate-400">Yuklanmoqda...</div>;
+  if (user?.role !== 'USER') return <Navigate to="/dashboard" replace />;
+  return <>{children}</>;
+};
+
 export const App: React.FC = () => {
   return (
     <ThemeProvider>
@@ -147,8 +162,8 @@ export const App: React.FC = () => {
                 {/* User Cabinet Protected */}
                 <Route path="/dashboard" element={<ProtectedRoute><UserDashboardPage /></ProtectedRoute>} />
                 <Route path="/attendance" element={<ProtectedRoute><AttendancePage /></ProtectedRoute>} />
-                <Route path="/support" element={<ProtectedRoute><SupportPage /></ProtectedRoute>} />
-                <Route path="/ai-assistant" element={<ProtectedRoute><AIAssistantPage /></ProtectedRoute>} />
+                <Route path="/support" element={<ProtectedRoute><UserSupportRoute><SupportPage /></UserSupportRoute></ProtectedRoute>} />
+                <Route path="/ai-assistant" element={<ProtectedRoute><AIAvailableRoute><AIAssistantPage /></AIAvailableRoute></ProtectedRoute>} />
                 <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
 
                 {/* Administrative Portals */}
