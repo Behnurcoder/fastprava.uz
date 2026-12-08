@@ -19,6 +19,7 @@ export interface SiteSettingsData {
   maintenance_message_uz?: string;
   maintenance_message_ru?: string;
   maintenance_message_en?: string;
+  maintenance_color?: string;
 }
 
 const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
@@ -35,6 +36,7 @@ const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   maintenance_message_uz: "Sayt test rejimida ishlamoqda. Agar xato topsangiz, adminga murojaat qiling.",
   maintenance_message_ru: "Сайт работает в тестовом режиме. Если вы обнаружили ошибку, обратитесь к администратору.",
   maintenance_message_en: "The site is running in test mode. If you find an error, contact the administrator.",
+  maintenance_color: '#fbbf24',
 };
 
 interface SiteSettingsContextValue {

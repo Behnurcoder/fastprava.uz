@@ -8,58 +8,6 @@ import {
   LayoutDashboard, Sun, Moon, ArrowRight,
 } from 'lucide-react';
 
-// Festive string lights rendered along the top edge of the floating navbar.
-const BULB_COLORS = ['#ef4444', '#f59e0b', '#22c55e', '#06b6d4', '#a855f7', '#ec4899'];
-
-const GarlandLights: React.FC = () => {
-  const bulbs: { x: number; y: number; color: string; delay: number }[] = [];
-  const segmentWidth = 300;
-  const segments = 4;
-  let colorIndex = 0;
-  for (let s = 0; s < segments; s++) {
-    for (let i = 1; i <= 6; i++) {
-      const frac = i / 7;
-      const x = s * segmentWidth + frac * segmentWidth;
-      const y = 5 + Math.sin(Math.PI * frac) * 13;
-      bulbs.push({
-        x,
-        y,
-        color: BULB_COLORS[colorIndex % BULB_COLORS.length],
-        delay: (colorIndex % 5) * 0.45,
-      });
-      colorIndex++;
-    }
-  }
-
-  const wire = Array.from({ length: segments }, (_, s) => {
-    const x0 = s * segmentWidth;
-    return `M${x0},5 Q${x0 + segmentWidth / 2},27 ${x0 + segmentWidth},5`;
-  }).join(' ');
-
-  return (
-    <svg
-      aria-hidden="true"
-      className="pointer-events-none relative z-10 mx-auto h-7 w-full max-w-[1400px]"
-      viewBox="0 0 1200 32"
-      preserveAspectRatio="xMidYMin slice"
-    >
-      <path d={wire} fill="none" stroke="#1e293b" strokeWidth="1.6" />
-      {bulbs.map((bulb, i) => (
-        <g key={i} className="garland-bulb" style={{ animationDelay: `${bulb.delay}s` }}>
-          <line x1={bulb.x} y1={bulb.y} x2={bulb.x} y2={bulb.y + 4} stroke="#334155" strokeWidth="1.6" />
-          <circle
-            cx={bulb.x}
-            cy={bulb.y + 9}
-            r="4.6"
-            fill={bulb.color}
-            style={{ filter: `drop-shadow(0 0 6px ${bulb.color})` }}
-          />
-        </g>
-      ))}
-    </svg>
-  );
-};
-
 const pillClass =
   'flex items-center rounded-full border border-white/10 bg-slate-950/85 shadow-xl shadow-slate-950/25 backdrop-blur-md';
 
@@ -97,9 +45,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className="app-navbar sticky top-0 z-50 px-3 pt-0.5 sm:px-5">
-      <GarlandLights />
-
+    <nav className="app-navbar sticky top-0 z-50 px-3 pt-3 sm:px-5">
       <div className="relative mx-auto flex max-w-[1400px] items-center justify-between gap-2.5 sm:gap-3">
         {/* Logo pill */}
         <Link

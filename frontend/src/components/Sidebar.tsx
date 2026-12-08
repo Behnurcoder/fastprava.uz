@@ -78,7 +78,7 @@ export const Sidebar: React.FC = () => {
       <aside
         className={`${
           mobileOpen ? 'fixed inset-y-0 left-0 flex z-50 w-64' : 'hidden lg:flex sticky top-0'
-        } bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex-col justify-between transition-all duration-300 z-40 h-screen ${
+        } bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex-col justify-between transition-all duration-300 z-40 h-[100dvh] ${
           !mobileOpen && collapsed ? 'w-20' : 'w-64'
         }`}
       >
@@ -190,7 +190,10 @@ export const Sidebar: React.FC = () => {
       </div>
 
       {/* Bottom Controls: Theme Toggle, Language, Logout */}
-      <div className="flex-shrink-0 p-3 border-t border-slate-100 dark:border-slate-800 space-y-2 bg-white dark:bg-slate-900">
+      <div
+        className="flex-shrink-0 p-3 border-t border-slate-100 dark:border-slate-800 space-y-2 bg-white dark:bg-slate-900"
+        style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}
+      >
         {/* Dark/Light mode toggle */}
         <button
           onClick={toggleTheme}
@@ -231,10 +234,10 @@ export const Sidebar: React.FC = () => {
           </div>
         )}
 
-        {/* Logout */}
+        {/* Logout — always pinned and visible at the bottom of the drawer */}
         <button
           onClick={handleLogout}
-          className="w-full p-2 rounded-xl text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 flex items-center space-x-2 text-xs font-bold transition"
+          className={`w-full p-2.5 rounded-xl border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 dark:hover:bg-red-950/70 flex items-center text-xs font-extrabold transition ${collapsed && !mobileOpen ? 'justify-center' : 'space-x-2'}`}
         >
           <LogOut className="w-4 h-4 flex-shrink-0" />
           {!collapsed && <span>{t.logout_btn}</span>}

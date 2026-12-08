@@ -24,11 +24,24 @@ export const MaintenanceBanner: React.FC = () => {
         : siteSettings.maintenance_message_uz
   ) || fallback;
 
+  const color = /^#[0-9a-fA-F]{6}$/.test(siteSettings.maintenance_color || '')
+    ? (siteSettings.maintenance_color as string)
+    : '#fbbf24';
+  // Pick readable text colour for the superadmin-chosen banner background.
+  const r = parseInt(color.slice(1, 3), 16);
+  const g = parseInt(color.slice(3, 5), 16);
+  const b = parseInt(color.slice(5, 7), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  const textColor = luminance > 0.6 ? '#020617' : '#ffffff';
+
   return (
     <>
-      <div className="fixed inset-x-0 top-0 z-[100] overflow-hidden bg-amber-400 text-slate-950 shadow-md">
+      <div
+        className="fixed inset-x-0 top-0 z-[100] overflow-hidden shadow-md"
+        style={{ backgroundColor: color, color: textColor }}
+      >
         <div className="flex items-center gap-2 py-1.5">
-          <span className="ml-2 flex shrink-0 items-center gap-1.5 rounded-full bg-amber-600/25 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide">
+          <span className="ml-2 flex shrink-0 items-center gap-1.5 rounded-full bg-black/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wide">
             <AlertTriangle className="h-3.5 w-3.5" />
             <span>Diqqat</span>
           </span>

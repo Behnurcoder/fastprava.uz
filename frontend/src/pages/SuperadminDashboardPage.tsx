@@ -245,6 +245,7 @@ export const SuperadminDashboardPage: React.FC = () => {
         maintenance_message_uz: siteSettings.maintenance_message_uz || '',
         maintenance_message_ru: siteSettings.maintenance_message_ru || '',
         maintenance_message_en: siteSettings.maintenance_message_en || '',
+        maintenance_color: siteSettings.maintenance_color || '#fbbf24',
       };
       const response = await apiClient.patch('/system/site-settings/', payload);
       setSiteSettings((current: any) => ({ ...current, ...response.data }));
@@ -276,6 +277,7 @@ export const SuperadminDashboardPage: React.FC = () => {
         maintenance_message_uz: siteSettings.maintenance_message_uz || '',
         maintenance_message_ru: siteSettings.maintenance_message_ru || '',
         maintenance_message_en: siteSettings.maintenance_message_en || '',
+        maintenance_color: siteSettings.maintenance_color || '#fbbf24',
       });
       setSiteSettings((current: any) => ({ ...current, ...response.data }));
       setSiteSettingsData(response.data);
@@ -747,6 +749,53 @@ export const SuperadminDashboardPage: React.FC = () => {
                   onChange={(e) => setSiteSettings({ ...siteSettings, maintenance_message_uz: e.target.value })}
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
                 />
+              </div>
+
+              {/* Banner colour (superadmin) */}
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1.5">
+                  {tx('Banner rangi', 'Цвет баннера', 'Banner colour')}
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  {['#fbbf24', '#ef4444', '#f97316', '#22c55e', '#06b6d4', '#3b82f6', '#a855f7', '#111827'].map((preset) => (
+                    <button
+                      key={preset}
+                      type="button"
+                      title={preset}
+                      onClick={() => setSiteSettings({ ...siteSettings, maintenance_color: preset })}
+                      className={`h-8 w-8 rounded-full border-2 transition ${
+                        (siteSettings.maintenance_color || '#fbbf24').toLowerCase() === preset
+                          ? 'border-slate-900 scale-110 shadow'
+                          : 'border-white shadow-sm hover:scale-105'
+                      }`}
+                      style={{ backgroundColor: preset }}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={/^#[0-9a-fA-F]{6}$/.test(siteSettings.maintenance_color || '') ? (siteSettings.maintenance_color as string) : '#fbbf24'}
+                    onChange={(e) => setSiteSettings({ ...siteSettings, maintenance_color: e.target.value })}
+                    className="h-8 w-12 cursor-pointer rounded-lg border border-slate-200 bg-white p-0.5"
+                    title={tx('Boshqa rang tanlash', 'Выбрать другой цвет', 'Pick another colour')}
+                  />
+                  <span className="text-[11px] font-bold text-slate-500">{siteSettings.maintenance_color || '#fbbf24'}</span>
+                </div>
+                <div
+                  className="mt-2.5 overflow-hidden rounded-lg px-3 py-1.5 text-[11px] font-bold"
+                  style={{
+                    backgroundColor: /^#[0-9a-fA-F]{6}$/.test(siteSettings.maintenance_color || '') ? (siteSettings.maintenance_color as string) : '#fbbf24',
+                    color: '#020617',
+                  }}
+                >
+                  {siteSettings.maintenance_message_uz || 'Sayt test rejimida ishlamoqda…'}
+                </div>
+                <p className="mt-1.5 text-[10px] text-slate-400">
+                  {tx(
+                    'Rangni tanlang va pastdagi "Saqlash" tugmasini bosing — banner darhol shu rangda chiqadi.',
+                    'Выберите цвет и нажмите «Сохранить» внизу — баннер сразу изменит цвет.',
+                    'Pick a colour and press "Save" below — the banner turns this colour right away.',
+                  )}
+                </p>
               </div>
 
               {siteSettings.maintenance_mode && (

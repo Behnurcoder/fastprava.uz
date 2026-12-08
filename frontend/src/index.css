@@ -160,24 +160,11 @@ html, body, #root {
   animation: iphone-float 6s ease-in-out infinite;
 }
 
-/* Navbar garland bulbs twinkle */
-@keyframes garland-twinkle {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
-}
-
-.garland-bulb {
-  animation: garland-twinkle 2.8s ease-in-out infinite;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .maintenance-marquee {
     animation: none;
   }
   .iphone-float {
-    animation: none;
-  }
-  .garland-bulb {
     animation: none;
   }
 }

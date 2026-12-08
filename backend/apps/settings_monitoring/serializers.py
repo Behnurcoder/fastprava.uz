@@ -1,3 +1,5 @@
+import re
+
 from rest_framework import serializers
 from .models import SiteSettings, Announcement, SystemMonitoring
 
@@ -13,7 +15,11 @@ MAINTENANCE_FIELDS = {
     'maintenance_message_uz',
     'maintenance_message_ru',
     'maintenance_message_en',
+    'maintenance_color',
 }
+
+MAINTENANCE_DEFAULT_COLOR = '#fbbf24'
+_HEX_COLOR_RE = re.compile(r'^#[0-9a-fA-F]{6}$')
 
 
 class SiteSettingsSerializer(serializers.ModelSerializer):
@@ -36,6 +42,10 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
             data[f'maintenance_message_{lang}'] = (
                 maintenance.get(f'message_{lang}') or MAINTENANCE_DEFAULTS[lang]
             )
+        stored_color = str(maintenance.get('color') or '')
+        data['maintenance_color'] = (
+            stored_color if _HEX_COLOR_RE.match(stored_color) else MAINTENANCE_DEFAULT_COLOR
+        )
         return data
 
     def update(self, instance, validated_data):
@@ -59,6 +69,10 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
                 key = f'maintenance_message_{lang}'
                 if key in initial:
                     maintenance[f'message_{lang}'] = str(initial.get(key) or '')
+            if 'maintenance_color' in initial:
+                color_value = str(initial.get('maintenance_color') or '').strip()
+                if _HEX_COLOR_RE.match(color_value):
+                    maintenance['color'] = color_value.lower()
             translations['maintenance'] = maintenance
             validated_data['translations_json'] = translations
 

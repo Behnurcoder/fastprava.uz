@@ -1,12 +1,19 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { PasswordInput } from '../components/PasswordInput';
-import { User, Lock, Save, CheckCircle2, AlertCircle } from 'lucide-react';
+import { User, Lock, Save, CheckCircle2, AlertCircle, LogOut } from 'lucide-react';
 
 export const ProfilePage: React.FC = () => {
-  const { user, updateUser } = useAuth();
+  const { user, updateUser, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
   const { language, setLanguage, t } = useLanguage();
 
   const [formData, setFormData] = useState({
@@ -235,6 +242,18 @@ export const ProfilePage: React.FC = () => {
             <p>{t.security_note_text}</p>
           </div>
         </div>
+      </div>
+
+      {/* Logout — always easy to find, also inside the installed app */}
+      <div className="pt-2">
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-6 py-3.5 text-sm font-extrabold text-red-600 shadow-sm transition hover:bg-red-100 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-400 dark:hover:bg-red-950/70 sm:w-auto"
+        >
+          <LogOut className="h-4 w-4" />
+          <span>{t.logout_btn}</span>
+        </button>
       </div>
     </div>
   );

@@ -51,18 +51,29 @@ export const UpdateChecker: React.FC = () => {
   const { language } = useLanguage();
   const location = useLocation();
   const [update, setUpdate] = useState<ServerVersion | null>(null);
+  const [swDetected, setSwDetected] = useState(false);
 
   const tx = (uz: string, ru: string, en: string) =>
     language === 'ru' ? ru : language === 'en' ? en : uz;
 
+  // APK users should keep seeing the prompt on every launch until they
+  // update (session-only dismiss); web/PWA users dismiss it for good.
+  const dismissedStorage = useCallback((): Storage | null => {
+    try {
+      return isNativeApp() ? window.sessionStorage : window.localStorage;
+    } catch {
+      return null;
+    }
+  }, []);
+
   const check = useCallback(async () => {
     try {
-      const res = await fetch(`${serverOrigin()}/version.json`, { cache: 'no-store' });
+      const res = await fetch(`${serverOrigin()}/version.json?t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) return;
       const data = (await res.json()) as ServerVersion;
       if (!data?.version) return;
       if (compareVersions(data.version, APP_VERSION) <= 0) return;
-      if (localStorage.getItem(DISMISSED_KEY) === data.version) return;
+      if (dismissedStorage()?.getItem(DISMISSED_KEY) === data.version) return;
       setUpdate({
         version: data.version,
         apkUrl: data.apkUrl || '/downloads/fastprava-android.apk',
@@ -70,7 +81,37 @@ export const UpdateChecker: React.FC = () => {
     } catch {
       // Offline or server unreachable — check again later.
     }
-  }, []);
+  }, [dismissedStorage]);
+
+  // Also watch for a new service worker (PWA/browser installs): when the
+  // server ships a new build, the browser downloads it in the background and
+  // fires `updatefound` — show the prompt even if versions look equal.
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+    let cancelled = false;
+    navigator.serviceWorker.ready
+      .then((reg) => {
+        if (cancelled) return;
+        const mark = () => {
+          setSwDetected(true);
+          check();
+        };
+        if (reg.waiting) mark();
+        reg.addEventListener('updatefound', () => {
+          const worker = reg.installing;
+          worker?.addEventListener('statechange', () => {
+            if (worker.state === 'installed' && navigator.serviceWorker.controller) {
+              mark();
+            }
+          });
+        });
+        reg.update().catch(() => undefined);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [check]);
 
   useEffect(() => {
     const initial = window.setTimeout(check, 2500);
@@ -88,16 +129,16 @@ export const UpdateChecker: React.FC = () => {
     };
   }, [check]);
 
-  if (!update || location.pathname.startsWith('/exam/')) return null;
+  if ((!update && !swDetected) || location.pathname.startsWith('/exam/')) return null;
 
   const native = isNativeApp();
-  const apkAbsolute = update.apkUrl.startsWith('http')
-    ? update.apkUrl
-    : `${serverOrigin()}${update.apkUrl}`;
+  const apkPath = update?.apkUrl || '/downloads/fastprava-android.apk';
+  const apkAbsolute = apkPath.startsWith('http') ? apkPath : `${serverOrigin()}${apkPath}`;
 
   const dismiss = () => {
-    localStorage.setItem(DISMISSED_KEY, update.version);
+    dismissedStorage()?.setItem(DISMISSED_KEY, update?.version || 'sw-update');
     setUpdate(null);
+    setSwDetected(false);
   };
 
   const applyUpdate = async () => {
@@ -117,7 +158,7 @@ export const UpdateChecker: React.FC = () => {
     } catch {
       // fall through to reload anyway
     }
-    window.location.href = `${window.location.pathname}?update=${update.version}`;
+    window.location.href = `${window.location.pathname}?update=${update?.version || 'sw'}`;
   };
 
   return (
@@ -142,7 +183,7 @@ export const UpdateChecker: React.FC = () => {
               {tx('Yangi versiya mavjud!', 'Доступна новая версия!', 'A new version is available!')}
             </p>
             <p className="mt-0.5 text-[11px] font-semibold text-slate-400">
-              v{APP_VERSION} → v{update.version}
+              v{APP_VERSION} → v{update?.version || tx('yangi', 'новая', 'new')}
             </p>
             <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
               {native
