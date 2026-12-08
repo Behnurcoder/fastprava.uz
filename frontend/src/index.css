@@ -125,6 +125,12 @@ html, body, #root {
 .dark .text-indigo-700:not([class*="dark:text-"]),
 .dark .text-purple-700:not([class*="dark:text-"]) { color: #a5b4fc; }
 
+/* When the fixed maintenance banner is visible, the sticky navbar sticks
+   below it instead of sliding underneath it. */
+.maintenance-banner-on .app-navbar {
+  top: 2.25rem;
+}
+
 /* Maintenance / test-mode top banner.
    Each copy carries its own half-screen gap. The strip moves by exactly one
    copy + gap, so the second copy starts entering when the first one is half

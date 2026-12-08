@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -13,7 +13,19 @@ export const MaintenanceBanner: React.FC = () => {
   const { siteSettings } = useSiteSettings();
   const { language } = useLanguage();
 
-  if (!siteSettings.maintenance_mode) return null;
+  // While the fixed banner is on screen, shift the sticky navbar below it
+  // (see the `.maintenance-banner-on .app-navbar` rule in index.css) so the
+  // banner never covers the navbar pills when the page is scrolled.
+  const bannerEnabled = Boolean(siteSettings.maintenance_mode);
+  useEffect(() => {
+    if (!bannerEnabled) return;
+    document.documentElement.classList.add('maintenance-banner-on');
+    return () => {
+      document.documentElement.classList.remove('maintenance-banner-on');
+    };
+  }, [bannerEnabled]);
+
+  if (!bannerEnabled) return null;
 
   const fallback = "Sayt test rejimida ishlamoqda. Agar xato topsangiz, adminga murojaat qiling.";
   const message = (
