@@ -132,6 +132,13 @@ html, body, #root {
   will-change: transform;
 }
 
+.maintenance-copy {
+  flex-shrink: 0;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .maintenance-marquee {
     animation: none;

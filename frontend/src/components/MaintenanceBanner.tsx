@@ -33,9 +33,15 @@ export const MaintenanceBanner: React.FC = () => {
             <span>Diqqat</span>
           </span>
           <div className="relative flex-1 overflow-hidden">
-            <div className="maintenance-marquee flex w-max items-center gap-20 whitespace-nowrap text-xs font-bold">
-              <span>{message}</span>
-              <span aria-hidden="true">{message}</span>
+            <div className="maintenance-marquee flex w-max text-xs font-bold">
+              <span className="maintenance-copy">
+                {message}
+                <span className="mx-10 text-amber-700">•</span>
+              </span>
+              <span className="maintenance-copy" aria-hidden="true">
+                {message}
+                <span className="mx-10 text-amber-700">•</span>
+              </span>
             </div>
           </div>
         </div>
