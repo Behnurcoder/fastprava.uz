@@ -8,6 +8,7 @@ import { Navbar } from './components/Navbar';
 import { Sidebar } from './components/Sidebar';
 import { Footer } from './components/Footer';
 import { PageNavigationLoader } from './components/PageNavigationLoader';
+import { MaintenanceBanner } from './components/MaintenanceBanner';
 import { ArrowLeft } from 'lucide-react';
 
 // Pages
@@ -115,6 +116,7 @@ export const App: React.FC = () => {
         <LanguageProvider>
           <SiteSettingsProvider>
             <Router>
+            <MaintenanceBanner />
             <PageNavigationLoader />
             <Layout>
               <Routes>

@@ -15,6 +15,10 @@ export interface SiteSettingsData {
   footer_text_uz?: string;
   footer_text_ru?: string;
   footer_text_en?: string;
+  maintenance_mode?: boolean;
+  maintenance_message_uz?: string;
+  maintenance_message_ru?: string;
+  maintenance_message_en?: string;
 }
 
 const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
@@ -27,6 +31,10 @@ const DEFAULT_SITE_SETTINGS: SiteSettingsData = {
   telegram_link: 'https://t.me/fastprava_uz',
   instagram_link: 'https://instagram.com/fastprava.uz',
   footer_text_uz: 'FASTPRAVA.UZ — barcha huquqlar himoyalangan.',
+  maintenance_mode: false,
+  maintenance_message_uz: "Sayt test rejimida ishlamoqda. Agar xato topsangiz, adminga murojaat qiling.",
+  maintenance_message_ru: "Сайт работает в тестовом режиме. Если вы обнаружили ошибку, обратитесь к администратору.",
+  maintenance_message_en: "The site is running in test mode. If you find an error, contact the administrator.",
 };
 
 interface SiteSettingsContextValue {

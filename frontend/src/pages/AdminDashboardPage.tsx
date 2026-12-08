@@ -5,7 +5,7 @@ import { useLanguage } from '../context/LanguageContext';
 import {
   LayoutDashboard, Users, Award, BookOpen, ShieldCheck, Play,
   Clock, MessageSquare, Download, Upload, Plus, Search, Trash2,
-  AlertCircle, X, Sparkles, Filter, Edit, Eye, CheckCircle2, Image as ImageIcon
+  AlertCircle, X, Sparkles, Filter, Edit, Eye, CheckCircle2, Image as ImageIcon, Send
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -116,6 +116,9 @@ export const AdminDashboardPage: React.FC = () => {
   const [ticketsList, setTicketsList] = useState<any[]>([]);
   const [replyTicketModal, setReplyTicketModal] = useState<any | null>(null);
   const [ticketReplyText, setTicketReplyText] = useState('');
+  const [selectedSupportTicket, setSelectedSupportTicket] = useState<any | null>(null);
+  const [supportReplyText, setSupportReplyText] = useState('');
+  const [supportSending, setSupportSending] = useState(false);
 
   useEffect(() => {
     if (user?.role !== 'ADMIN') return;
@@ -179,7 +182,13 @@ export const AdminDashboardPage: React.FC = () => {
     } else if (tab === 'attendance') {
       apiClient.get('/attendance/logs/').then(res => setAttendanceLogs(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'support') {
-      apiClient.get('/support/tickets/').then(res => setTicketsList(res.data.results || res.data || [])).catch(() => {});
+      apiClient.get('/support/tickets/').then(res => {
+        const list = res.data.results || res.data || [];
+        setTicketsList(list);
+        if (list.length > 0 && !selectedSupportTicket) {
+          openSupportTicket(list[0]);
+        }
+      }).catch(() => {});
     }
   };
 
@@ -612,6 +621,37 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
+  // Support chat: open a conversation and load its replies.
+  const openSupportTicket = async (ticket: any) => {
+    setSelectedSupportTicket(ticket);
+    try {
+      const res = await apiClient.get(`/support/tickets/${ticket.id}/`);
+      setSelectedSupportTicket(res.data);
+    } catch {
+      // keep the list item data if the detail request fails
+    }
+  };
+
+  const handleSendSupportReply = async () => {
+    if (!selectedSupportTicket || !supportReplyText.trim() || supportSending) return;
+    setSupportSending(true);
+    try {
+      await apiClient.post(`/support/tickets/${selectedSupportTicket.id}/reply/`, {
+        message: supportReplyText.trim(),
+      });
+      setSupportReplyText('');
+      const res = await apiClient.get(`/support/tickets/${selectedSupportTicket.id}/`);
+      setSelectedSupportTicket(res.data);
+      apiClient.get('/support/tickets/')
+        .then((r) => setTicketsList(r.data.results || r.data || []))
+        .catch(() => {});
+    } catch {
+      alert(tx("Javob yuborishda xatolik.", 'Ошибка отправки ответа.', 'Could not send the reply.'));
+    } finally {
+      setSupportSending(false);
+    }
+  };
+
   const handleUserAction = async (userId: number, action: string, data = {}) => {
     try {
       await apiClient.post(`/auth/users/${userId}/${action}/`, data);
@@ -619,6 +659,44 @@ export const AdminDashboardPage: React.FC = () => {
     } catch (err: any) {
       alert(err.response?.data?.error || tx('Amalni bajarishda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'));
     }
+  };
+
+  const handleDeleteUser = async (target: any) => {
+    const label = target.first_name || target.username;
+    if (!confirm(tx(
+      `Haqiqatan ham "${label}" akkauntini o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi.`,
+      `Вы действительно хотите удалить аккаунт "${label}"? Это действие нельзя отменить.`,
+      `Do you really want to delete "${label}"? This cannot be undone.`,
+    ))) return;
+
+    try {
+      await apiClient.delete(`/auth/users/${target.id}/`);
+      if (selectedSupportTicket?.user === target.id) setSelectedSupportTicket(null);
+      loadTabData('users');
+    } catch (err: any) {
+      alert(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'));
+    }
+  };
+
+  const supportFullName = (ticket: any) =>
+    `${ticket?.first_name || ''} ${ticket?.last_name || ''}`.trim() || ticket?.username || '-';
+
+  const renderSupportAvatar = (ticket: any, sizeClass = 'w-10 h-10') => {
+    if (ticket?.avatar) {
+      return <img src={ticket.avatar} alt="" className={`${sizeClass} rounded-full object-cover border border-slate-200 dark:border-slate-700`} />;
+    }
+    return (
+      <div className={`${sizeClass} flex items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300 font-extrabold`}>
+        {supportFullName(ticket).charAt(0).toUpperCase()}
+      </div>
+    );
+  };
+
+  const supportStatusClass = (status: string) => {
+    if (status === 'NEW') return 'bg-blue-50 text-blue-700 dark:bg-blue-950/50 dark:text-blue-300';
+    if (status === 'IN_PROGRESS') return 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300';
+    if (status === 'RESOLVED') return 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300';
+    return 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
   };
 
   return (
@@ -769,17 +847,26 @@ export const AdminDashboardPage: React.FC = () => {
                         )}
                       </td>
                       <td className="py-3 px-4 text-right">
-                        {can('can_edit_users') && (!u.is_active ? <button
-                          onClick={() => handleUserAction(u.id, 'approve_user')}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
-                        >
-                          {tx('Qabul qilish', 'Принять', 'Approve')}
-                        </button> : <button
-                          onClick={() => handleUserAction(u.id, 'toggle_block')}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                        >
-                          {u.profile?.is_blocked ? "Blokdan chiqarish" : "Bloklash"}
-                        </button>)}
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {can('can_edit_users') && (!u.is_active ? <button
+                            onClick={() => handleUserAction(u.id, 'approve_user')}
+                            className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                          >
+                            {tx('Qabul qilish', 'Принять', 'Approve')}
+                          </button> : <button
+                            onClick={() => handleUserAction(u.id, 'toggle_block')}
+                            className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
+                          >
+                            {u.profile?.is_blocked ? "Blokdan chiqarish" : "Bloklash"}
+                          </button>)}
+                          {can('can_edit_users') && <button
+                            onClick={() => handleDeleteUser(u)}
+                            title={tx("Foydalanuvchini o'chirish", 'Удалить пользователя', 'Delete user')}
+                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>}
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1216,43 +1303,158 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* TAB 8: SUPPORT TICKETS */}
+      {/* TAB 8: SUPPORT CHAT */}
       {activeTab === 'support' && (
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 space-y-6">
-          <h3 className="font-extrabold text-base text-slate-900 dark:text-white">{tx("Murojaatlar (Qo'llab-quvvatlash)", 'Обращения (поддержка)', 'Requests (support)')}</h3>
+        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-4 sm:p-6 space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+              <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
+                {tx("Foydalanuvchilar bilan chat", 'Чат с пользователями', 'Chat with users')}
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                {tx("O'quvchilar yozgan murojaatlar va admin javoblari", 'Обращения учеников и ответы администратора', 'Student requests and admin replies')}
+              </p>
+            </div>
+            <button
+              onClick={() => loadTabData('support')}
+              className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-xs rounded-xl"
+            >
+              {tx('Yangilash', 'Обновить', 'Refresh')}
+            </button>
+          </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 dark:bg-slate-800 text-slate-400 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200 dark:border-slate-800">
-                <tr>
-                  <th className="py-3 px-4">ID</th>
-                  <th className="py-3 px-4">O'quvchi</th>
-                  <th className="py-3 px-4">Mavzu</th>
-                  <th className="py-3 px-4">Holat</th>
-                  <th className="py-3 px-4">Sana</th>
-                  <th className="py-3 px-4 text-right">Amal</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {ticketsList.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
-                    <td className="py-3 px-4 font-mono font-bold text-slate-400">#{t.id}</td>
-                    <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">{t.username}</td>
-                    <td className="py-3 px-4 text-slate-800 dark:text-slate-200 font-medium">{t.subject}</td>
-                    <td className="py-3 px-4"><span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">{t.status}</span></td>
-                    <td className="py-3 px-4 text-slate-400">{new Date(t.created_at).toLocaleDateString()}</td>
-                    <td className="py-3 px-4 text-right">
-                      {can('can_reply_support') && <button
-                        onClick={() => setReplyTicketModal(t)}
-                        className="px-3 py-1 bg-brand-600 hover:bg-brand-700 text-white font-bold text-[11px] rounded-lg shadow-sm transition"
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* Conversations list */}
+            <div className="md:col-span-1 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col h-[560px]">
+              <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 text-[11px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                {tx('Murojaatlar', 'Обращения', 'Requests')} ({ticketsList.length})
+              </div>
+              <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
+                {ticketsList.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-slate-400">
+                    {tx("Hozircha murojaat yo'q.", 'Пока обращений нет.', 'No requests yet.')}
+                  </div>
+                ) : ticketsList.map((ticket) => {
+                  const isActive = selectedSupportTicket?.id === ticket.id;
+                  return (
+                    <button
+                      key={ticket.id}
+                      type="button"
+                      onClick={() => openSupportTicket(ticket)}
+                      className={`w-full text-left p-3 transition ${
+                        isActive
+                          ? 'bg-brand-50/70 dark:bg-brand-950/30 border-l-4 border-brand-600'
+                          : 'border-l-4 border-transparent hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        {renderSupportAvatar(ticket, 'w-9 h-9')}
+                        <div className="min-w-0 flex-1">
+                          <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                            {supportFullName(ticket)}
+                          </p>
+                          <p className="text-[10px] text-slate-400 truncate">@{ticket.username}</p>
+                        </div>
+                        <span className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold shrink-0 ${supportStatusClass(ticket.status)}`}>
+                          {ticket.status}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-[11px] font-semibold text-slate-700 dark:text-slate-200 truncate">
+                        {ticket.subject}
+                      </p>
+                      <p className="text-[10px] text-slate-400 truncate">{ticket.message}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Conversation */}
+            <div className="md:col-span-2 border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden flex flex-col h-[560px]">
+              {selectedSupportTicket ? (
+                <>
+                  <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center gap-3">
+                    {renderSupportAvatar(selectedSupportTicket, 'w-11 h-11')}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-extrabold text-slate-900 dark:text-white truncate">
+                        {supportFullName(selectedSupportTicket)}
+                      </p>
+                      <p className="text-[11px] text-slate-400 truncate">
+                        @{selectedSupportTicket.username} · #{selectedSupportTicket.id}
+                      </p>
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${supportStatusClass(selectedSupportTicket.status)}`}>
+                      {selectedSupportTicket.status}
+                    </span>
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50/60 dark:bg-slate-950/40">
+                    <div className="max-w-[85%] mr-auto rounded-2xl rounded-tl-sm border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-3 space-y-1.5">
+                      <p className="text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                        {tx('Murojaat', 'Обращение', 'Request')} · {selectedSupportTicket.subject}
+                      </p>
+                      <p className="text-xs text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed">
+                        {selectedSupportTicket.message}
+                      </p>
+                      <p className="text-[9px] text-slate-400 text-right">
+                        {new Date(selectedSupportTicket.created_at).toLocaleString()}
+                      </p>
+                    </div>
+
+                    {selectedSupportTicket.replies?.map((reply: any) => (
+                      <div
+                        key={reply.id}
+                        className={`max-w-[85%] rounded-2xl p-3 space-y-1.5 border ${
+                          reply.is_admin_reply
+                            ? 'ml-auto rounded-tr-sm border-brand-200 bg-brand-50 text-brand-950 dark:border-brand-900 dark:bg-brand-950/40 dark:text-brand-100'
+                            : 'mr-auto rounded-tl-sm border-slate-200 bg-white text-slate-800 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200'
+                        }`}
                       >
-                        Javob berish
-                      </button>}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                        <p className="text-[10px] font-bold opacity-70">
+                          {reply.is_admin_reply
+                            ? tx('Admin', 'Администратор', 'Admin')
+                            : supportFullName(reply)}
+                        </p>
+                        <p className="text-xs whitespace-pre-wrap leading-relaxed">{reply.message}</p>
+                        <p className="text-[9px] opacity-50 text-right">
+                          {new Date(reply.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="p-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-end gap-2">
+                    <textarea
+                      rows={1}
+                      value={supportReplyText}
+                      onChange={(e) => setSupportReplyText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault();
+                          handleSendSupportReply();
+                        }
+                      }}
+                      placeholder={tx('Javob yozing...', 'Напишите ответ...', 'Write a reply...')}
+                      className="flex-1 resize-none px-3 py-2 text-xs bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white placeholder-slate-400 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-brand-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleSendSupportReply}
+                      disabled={!supportReplyText.trim() || supportSending}
+                      className="p-2.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl shadow-sm transition disabled:opacity-50"
+                      title={tx('Yuborish', 'Отправить', 'Send')}
+                    >
+                      <Send className="w-4 h-4" />
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="flex-1 flex flex-col items-center justify-center text-xs text-slate-400 gap-2">
+                  <MessageSquare className="w-8 h-8 opacity-40" />
+                  {tx("Chatni boshlash uchun murojaatni tanlang.", 'Выберите обращение, чтобы открыть чат.', 'Select a request to open the chat.')}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
 from rest_framework import generics, status, views, viewsets
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -144,6 +145,10 @@ class UserManagementViewSet(viewsets.ModelViewSet):
 
         if role:
             qs = qs.filter(role=role)
+        else:
+            # The "Foydalanuvchilar" section must only list students. Admins
+            # and superadmins have their own management section.
+            qs = qs.filter(role=UserRole.USER)
         if is_blocked is not None:
             qs = qs.filter(profile__is_blocked=(is_blocked.lower() == 'true'))
         if search:
@@ -157,8 +162,10 @@ class UserManagementViewSet(viewsets.ModelViewSet):
         return qs
 
     def perform_destroy(self, instance):
+        if instance.id == self.request.user.id:
+            raise PermissionDenied("O'zingizni o'chira olmaysiz.")
         if instance.role == UserRole.SUPERADMIN and not self.request.user.role == UserRole.SUPERADMIN:
-            raise PermissionError("Superadminni o'chirib bo'lmaydi.")
+            raise PermissionDenied("Superadminni o'chirib bo'lmaydi.")
         AuditLog.objects.create(
             actor=self.request.user,
             action=f"DELETE_USER",

@@ -241,6 +241,10 @@ export const SuperadminDashboardPage: React.FC = () => {
         telegram_link: siteSettings.telegram_link,
         instagram_link: siteSettings.instagram_link,
         description_uz: siteSettings.description_uz,
+        maintenance_mode: Boolean(siteSettings.maintenance_mode),
+        maintenance_message_uz: siteSettings.maintenance_message_uz || '',
+        maintenance_message_ru: siteSettings.maintenance_message_ru || '',
+        maintenance_message_en: siteSettings.maintenance_message_en || '',
       };
       const response = await apiClient.patch('/system/site-settings/', payload);
       setSiteSettings((current: any) => ({ ...current, ...response.data }));
@@ -266,6 +270,23 @@ export const SuperadminDashboardPage: React.FC = () => {
       alert(tx('Amal muvaffaqiyatli bajarildi!', 'Действие успешно выполнено!', 'Action completed successfully!'));
     } catch (err: any) {
       alert(err.response?.data?.error || tx('Amalda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'));
+    }
+  };
+
+  const handleDeleteUser = async (target: any) => {
+    const label = target.first_name || target.username;
+    if (!confirm(tx(
+      `Haqiqatan ham "${label}" akkauntini o'chirmoqchimisiz? Bu amalni qaytarib bo'lmaydi.`,
+      `Вы действительно хотите удалить аккаунт "${label}"? Это действие нельзя отменить.`,
+      `Do you really want to delete "${label}"? This cannot be undone.`,
+    ))) return;
+
+    try {
+      await apiClient.delete(`/auth/users/${target.id}/`);
+      loadUsers();
+      loadAuditLogs();
+    } catch (err: any) {
+      alert(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'));
     }
   };
 
@@ -593,24 +614,33 @@ export const SuperadminDashboardPage: React.FC = () => {
                           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Faol</span>
                         )}
                       </td>
-                      <td className="py-3 px-4 text-right space-x-1.5">
-                        {!u.is_active ? <button
-                          onClick={() => handleUserAction(u.id, 'approve_user')}
-                          className="px-2 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
-                        >
-                          Qabul qilish
-                        </button> : <button
-                          onClick={() => handleUserAction(u.id, 'toggle_block')}
-                          className="px-2 py-1 text-[11px] font-bold rounded-lg border border-slate-200 hover:bg-slate-100"
-                        >
-                          {u.profile?.is_blocked ? "Blokdan chiqarish" : "Bloklash"}
-                        </button>}
-                        <button
-                          onClick={() => setSelectedUserForAction(u)}
-                          className="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-900 text-white hover:bg-black"
-                        >
-                          Parol / Tarif
-                        </button>
+                      <td className="py-3 px-4 text-right">
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {!u.is_active ? <button
+                            onClick={() => handleUserAction(u.id, 'approve_user')}
+                            className="px-2 py-1 text-[11px] font-bold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"
+                          >
+                            Qabul qilish
+                          </button> : <button
+                            onClick={() => handleUserAction(u.id, 'toggle_block')}
+                            className="px-2 py-1 text-[11px] font-bold rounded-lg border border-slate-200 hover:bg-slate-100"
+                          >
+                            {u.profile?.is_blocked ? "Blokdan chiqarish" : "Bloklash"}
+                          </button>}
+                          <button
+                            onClick={() => setSelectedUserForAction(u)}
+                            className="px-2 py-1 text-[11px] font-bold rounded-lg bg-slate-900 text-white hover:bg-black"
+                          >
+                            Parol / Tarif
+                          </button>
+                          <button
+                            onClick={() => handleDeleteUser(u)}
+                            title={tx("Foydalanuvchini o'chirish", 'Удалить пользователя', 'Delete user')}
+                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -638,6 +668,61 @@ export const SuperadminDashboardPage: React.FC = () => {
 
           <form onSubmit={handleSaveSettings} className="space-y-4 text-xs">
             {settingsError && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-red-700">{settingsError}</div>}
+
+            {/* Maintenance / test mode */}
+            <div className={`rounded-2xl border p-4 space-y-3 transition ${
+              siteSettings.maintenance_mode
+                ? 'border-amber-300 bg-amber-50'
+                : 'border-slate-200 bg-slate-50'
+            }`}>
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="font-extrabold text-sm text-slate-900">
+                    {tx("Saytni texnik (test) rejimga o'tkazish", 'Перевести сайт в тестовый режим', 'Put the site in test mode')}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {tx(
+                      "Yoqilganda sayt tepasida ogohlantirish banneri chapga qarab harakatlanadi.",
+                      'При включении вверху сайта появится бегущая строка с предупреждением.',
+                      'When enabled, a warning banner scrolls from right to left at the top of the site.',
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(siteSettings.maintenance_mode)}
+                  onClick={() => setSiteSettings({ ...siteSettings, maintenance_mode: !siteSettings.maintenance_mode })}
+                  className={`relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition ${
+                    siteSettings.maintenance_mode ? 'bg-amber-500' : 'bg-slate-300'
+                  }`}
+                >
+                  <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition ${
+                    siteSettings.maintenance_mode ? 'translate-x-6' : 'translate-x-1'
+                  }`} />
+                </button>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  {tx("Banner matni (o'zbekcha)", 'Текст баннера (узбекский)', 'Banner text (Uzbek)')}
+                </label>
+                <textarea
+                  rows={2}
+                  value={siteSettings.maintenance_message_uz || ''}
+                  onChange={(e) => setSiteSettings({ ...siteSettings, maintenance_message_uz: e.target.value })}
+                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-xl"
+                />
+              </div>
+
+              {siteSettings.maintenance_mode && (
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500 text-white text-[10px] font-extrabold">
+                  <AlertTriangle className="w-3.5 h-3.5" />
+                  {tx('Banner hozir saytda ko\'rinadi', 'Баннер сейчас виден на сайте', 'The banner is visible on the site now')}
+                </span>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block font-semibold text-slate-700 mb-1">Sayt Nomi</label>

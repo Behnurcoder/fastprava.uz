@@ -120,3 +120,20 @@ html, body, #root {
 .dark .text-red-800:not([class*="dark:text-"]) { color: #fca5a5; }
 .dark .text-indigo-700:not([class*="dark:text-"]),
 .dark .text-purple-700:not([class*="dark:text-"]) { color: #a5b4fc; }
+
+/* Maintenance / test-mode top banner */
+@keyframes maintenance-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.maintenance-marquee {
+  animation: maintenance-marquee 22s linear infinite;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .maintenance-marquee {
+    animation: none;
+  }
+}
