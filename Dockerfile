@@ -1,6 +1,6 @@
 # FastPrava backend image — build context is the repository root:
 #   docker build -t fastprava-backend .
-FROM python:3.12-slim
+FROM mirror.gcr.io/library/python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
