@@ -14,9 +14,16 @@ const apiClient = axios.create({
   },
 });
 
+const PUBLIC_AUTH_PATHS = ['/auth/login/', '/auth/register/', '/auth/token/refresh/'];
+
 apiClient.interceptors.request.use((config) => {
+  const url = config.url || '';
+  const isPublicAuth = PUBLIC_AUTH_PATHS.some((path) => url.includes(path));
   const token = localStorage.getItem('fastprava_access_token');
-  if (token) {
+  // Never send a stale access token to login/register/refresh: DRF checks
+  // authentication before permissions, so an invalid token would reject the
+  // login request with "Given token not valid for any token type".
+  if (token && !isPublicAuth) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

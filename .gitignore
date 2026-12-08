@@ -1,0 +1,10 @@
+# Local environment
+.env
+backend/.secret_key
+
+# Python
+__pycache__/
+*.pyc
+
+# Frontend build output is committed on purpose for shared hosting deployments.
+# (frontend/.gitignore still ignores it for local tooling.)

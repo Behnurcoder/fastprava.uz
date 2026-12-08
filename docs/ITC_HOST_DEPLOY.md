@@ -53,7 +53,7 @@ CSRF_TRUSTED_ORIGINS=https://fastprava-uz.itc-host.uz
 python -c "import secrets; print(secrets.token_urlsafe(64))"
 ```
 
-> `DEBUG=False` bo'lganda `SECRET_KEY` bo'lmasa ilova ishga tushmaydi.
+> Agar `SECRET_KEY` env o'rnatilmagan bo'lsa, ilova `backend/.secret_key` faylida barqaror kalit yaratib saqlaydi. Bu restartdan keyin tokenlar va sessiyalar buzilmasligi uchun kerak. Bu fayl GitHubga qo'shilmaydi.
 
 ### Ma'lumotlar bazasi
 
@@ -185,6 +185,7 @@ Superadmin sifatida kirgach:
 | `404` faqat `/admin/` ishlaydi | eski `config` scaffold ishlatilgan | `config/` endi real sozlamalarga yo'naltirilgan — qayta deploy + restart |
 | `SECRET_KEY ... required` | `DEBUG=False`, kalit yo'q | `SECRET_KEY` qo'shish |
 | Login ishlamayapti / "Parol noto'g'ri" | hosting bazasidagi parol boshqacha | 7-bo'lim: parolni tiklash |
+| `Given token not valid for any token type` | brauzerda eski token qolgan yoki `SECRET_KEY` o'zgargan | sayt ma'lumotlarini (localStorage) tozalash; yangi kodda `SECRET_KEY` barqaror |
 | API 404 / tarmoq xatosi | frontend buildda API URL yo'q | `VITE_API_BASE_URL` bilan qayta build |
 | Statik fayllar chiqmaydi | `collectstatic` qilinmagan | `python manage.py collectstatic` |
 | Rasm yuklanmaydi | `MEDIA_ROOT` yozishga ruxsat yo'q | `media/` papkaga 755 huquq |

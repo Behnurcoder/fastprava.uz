@@ -15,12 +15,44 @@ DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
 
 # SECRET_KEY faqat environment'dan olinadi; kodda saqlanmaydi.
 SECRET_KEY = os.getenv('SECRET_KEY')
+
+
+def _load_or_create_secret_key(path):
+    """Return a stable SECRET_KEY persisted on disk when env is missing.
+
+    Shared hosting often restarts the app without a SECRET_KEY env var. A new
+    random key on every start invalidates JWT tokens and sessions, which shows
+    up as "Given token not valid for any token type" after a restart.
+    """
+    try:
+        existing = path.read_text(encoding='utf-8').strip()
+        if existing:
+            return existing
+    except OSError:
+        pass
+
+    generated = secrets.token_urlsafe(64)
+    try:
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        # Another worker created the file first — use its value.
+        try:
+            existing = path.read_text(encoding='utf-8').strip()
+            if existing:
+                return existing
+        except OSError:
+            pass
+        return generated
+    except OSError:
+        return generated
+
+    with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+        handle.write(generated)
+    return generated
+
+
 if not SECRET_KEY:
-    if DEBUG:
-        # Lokal ishlash uchun vaqtinchalik kalit (har ishga tushishda yangilanadi)
-        SECRET_KEY = secrets.token_urlsafe(64)
-    else:
-        raise RuntimeError('SECRET_KEY environment variable is required when DEBUG=False.')
+    SECRET_KEY = _load_or_create_secret_key(BASE_DIR / '.secret_key')
 
 # Har qanday domendan kirishga ruxsat (hosting uchun).
 ALLOWED_HOSTS = ["*"]
