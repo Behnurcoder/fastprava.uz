@@ -1,4 +1,5 @@
 import os
+import time
 import logging
 import requests
 from django.utils import timezone
@@ -14,46 +15,116 @@ from apps.subscriptions.models import UserSubscription, PlanCode
 
 logger = logging.getLogger(__name__)
 
-def generate_gemini_reply(api_key, model_name, system_prompt, conversation_history, user_message):
-    """Call Gemini and use local guidance only when no API key is configured."""
-    if api_key:
-        try:
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
-            contents = []
-            
-            # Add conversation history
-            for msg in conversation_history[-6:]:
-                role = "user" if msg.sender == "USER" else "model"
-                contents.append({
-                    "role": role,
-                    "parts": [{"text": msg.content}]
-                })
+# Appended to the configured system prompt when "brain" (thinking) mode is on.
+# It forces the model to reason carefully, check every option and self-verify
+# before answering, which noticeably improves correctness on exam questions.
+REASONING_PROTOCOL = """
 
+ISHLASH TARTIBINGIZ ("miya" rejimi — javobdan oldin puxta o'ylang):
+1) Savolni to'liq o'qib, kalit shartlarni ajratib oling: kim harakatda, qayerda (chorraha, yo'l qismi, aholi punkti), qanday belgi/svetofor/chiziq bor, istisnolar bormi.
+2) Agar test savoli bo'lsa, HAR BIR variantni (A, B, C, D...) alohida tekshiring: qaysi biri YHQga mos, qolganlari nega noto'g'ri.
+3) Yakuniy xulosani berishdan oldin uni yana bir bor tekshiring: qarama-qarshi qoida yoki maxsus holat (imtiyoz, to'xtash chizig'i, belgi ta'sir zonasi) xulosani o'zgartiradimi?
+4) Javob formati:
+   - "To'g'ri javob: ..." (test bo'lsa variant harfi bilan, masalan: B)
+   - "Nima uchun: ..." — 2-4 gapda asosli izoh, imkoni bo'lsa belgi/qoida raqamini ayting.
+   - "Eslatma: ..." — bitta amaliy maslahat.
+5) Ishonchingiz to'liq bo'lmasa taxmin qilmang: qaysi joyda ikkilanayotganingizni ayting.
+6) Foydalanuvchi tilida javob bering (o'zbek, rus yoki ingliz). Fikrlash jarayonini emas, tayyor xulosa va izohni yozing.
+Tushunarli misollar yordamida o'rgating, imtihonda aniq yordam beradigan javob yozing."""
+
+THINKING_BUDGETS = {'low': 512, 'medium': 1024, 'high': 2048}
+
+
+def _thinking_config(model_name: str, level: str):
+    """Best-effort reasoning config for the configured Gemini family."""
+    model = (model_name or '').lower()
+    level = (level or 'high').lower()
+    if model.startswith('gemini-3'):
+        return {'thinkingLevel': level.upper(), 'includeThoughts': False}
+    if 'gemini-2.5' in model:
+        return {'thinkingBudget': THINKING_BUDGETS.get(level, 2048), 'includeThoughts': False}
+    return None
+
+
+def generate_gemini_reply(api_key, model_name, system_prompt, conversation_history, user_message,
+                          thinking_enabled=True, thinking_level='high'):
+    """Call Gemini (with reasoning/"brain" mode) or local guidance fallback."""
+    if api_key:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent"
+        contents = []
+
+        # Longer memory of the conversation so follow-ups stay coherent.
+        for msg in conversation_history[-10:]:
+            role = "user" if msg.sender == "USER" else "model"
             contents.append({
-                "role": "user",
-                "parts": [{"text": user_message}]
+                "role": role,
+                "parts": [{"text": msg.content}]
             })
 
-            payload = {
-                "system_instruction": {
-                    "parts": [{"text": system_prompt}]
-                },
+        contents.append({
+            "role": "user",
+            "parts": [{"text": user_message}]
+        })
+
+        full_system_prompt = system_prompt or ''
+        if thinking_enabled:
+            full_system_prompt += REASONING_PROTOCOL
+
+        def build_payload(use_thinking):
+            generation_config = {
+                "temperature": 0.25,
+                "topP": 0.9,
+                "maxOutputTokens": 4096 if use_thinking else 1024,
+            }
+            if use_thinking:
+                tc = _thinking_config(model_name, thinking_level)
+                if tc:
+                    generation_config['thinkingConfig'] = tc
+            return {
+                "system_instruction": {"parts": [{"text": full_system_prompt}]},
                 "contents": contents,
-                "generationConfig": {
-                    "temperature": 0.4,
-                    "maxOutputTokens": 1024
-                }
+                "generationConfig": generation_config,
             }
 
-            resp = requests.post(url, json=payload, headers={'x-goog-api-key': api_key}, timeout=30)
-            if resp.status_code == 200:
-                data = resp.json()
-                return data['candidates'][0]['content']['parts'][0]['text']
-            logger.warning('Gemini API returned HTTP %s: %s', resp.status_code, resp.text[:500])
-            return f"AI xizmatida xatolik yuz berdi (HTTP {resp.status_code}). Superadmin API kaliti va model nomini tekshirsin."
-        except (requests.RequestException, ValueError, KeyError, IndexError, TypeError):
-            logger.exception('Gemini API request failed')
-            return 'AI xizmatiga ulanib bo‘lmadi. Internet ulanishi va Gemini API sozlamalarini tekshiring.'
+        thinking_supported = bool(thinking_enabled and _thinking_config(model_name, thinking_level))
+        attempts = [True, False] if thinking_supported else [False]
+
+        last_status = None
+        for use_thinking in attempts:
+            for try_no in range(2):
+                try:
+                    resp = requests.post(
+                        url,
+                        json=build_payload(use_thinking),
+                        headers={'x-goog-api-key': api_key},
+                        timeout=60,
+                    )
+                except requests.RequestException:
+                    logger.exception('Gemini API request failed (thinking=%s)', use_thinking)
+                    if try_no == 0:
+                        time.sleep(1)
+                        continue
+                    return 'AI xizmatiga ulanib bo‘lmadi. Internet ulanishi va Gemini API sozlamalarini tekshiring.'
+
+                if resp.status_code == 200:
+                    try:
+                        data = resp.json()
+                        return data['candidates'][0]['content']['parts'][0]['text']
+                    except (ValueError, KeyError, IndexError, TypeError):
+                        logger.exception('Unexpected Gemini response shape')
+                        break
+
+                last_status = resp.status_code
+                logger.warning('Gemini API HTTP %s (thinking=%s, try=%s): %s',
+                               resp.status_code, use_thinking, try_no, resp.text[:400])
+                if resp.status_code in (429, 500, 502, 503, 504) and try_no == 0:
+                    time.sleep(1)
+                    continue
+                # 400 with thinking config -> retry once without it; other
+                # errors are reported directly.
+                break
+
+        return f"AI xizmatida xatolik yuz berdi (HTTP {last_status}). Superadmin API kaliti va model nomini tekshirsin."
 
     # Intelligent educational fallback for traffic rules
     msg_lower = user_message.lower()
@@ -95,6 +166,8 @@ class AISettingsView(views.APIView):
             'comfort_daily_limit': settings_obj.comfort_daily_limit,
             'comfort_plus_daily_limit': settings_obj.comfort_plus_daily_limit,
             'disclaimer_text': settings_obj.disclaimer_text,
+            'thinking_enabled': settings_obj.thinking_enabled,
+            'thinking_level': settings_obj.thinking_level,
             'has_api_key': bool(settings_obj.api_key or os.getenv('GEMINI_API_KEY'))
         })
 
@@ -112,12 +185,20 @@ class AISettingsView(views.APIView):
         if 'comfort_daily_limit' in data: settings_obj.comfort_daily_limit = int(data['comfort_daily_limit'])
         if 'comfort_plus_daily_limit' in data: settings_obj.comfort_plus_daily_limit = int(data['comfort_plus_daily_limit'])
         if 'system_prompt' in data: settings_obj.system_prompt = data['system_prompt']
+        if 'thinking_enabled' in data: settings_obj.thinking_enabled = bool(data['thinking_enabled'])
+        if 'thinking_level' in data:
+            level = str(data['thinking_level']).strip().lower()
+            if level not in ('low', 'medium', 'high'):
+                return Response({'thinking_level': ['Daraja low, medium yoki high bo‘lishi kerak.']}, status=status.HTTP_400_BAD_REQUEST)
+            settings_obj.thinking_level = level
         settings_obj.save()
 
         return Response({
             'message': 'AI sozlamalari muvaffaqiyatli saqlandi!',
             'is_enabled': settings_obj.is_enabled,
             'model_name': settings_obj.model_name,
+            'thinking_enabled': settings_obj.thinking_enabled,
+            'thinking_level': settings_obj.thinking_level,
             'has_api_key': bool(settings_obj.api_key or os.getenv('GEMINI_API_KEY')),
         })
 
@@ -186,7 +267,9 @@ class AIConversationViewSet(viewsets.ModelViewSet):
             model_name=ai_settings.model_name,
             system_prompt=ai_settings.system_prompt,
             conversation_history=list(conversation.messages.all()),
-            user_message=user_text
+            user_message=user_text,
+            thinking_enabled=ai_settings.thinking_enabled,
+            thinking_level=ai_settings.thinking_level,
         )
 
         assistant_msg = AIMessage.objects.create(

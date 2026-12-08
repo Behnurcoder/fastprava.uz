@@ -9,6 +9,8 @@ export const SuperadminFeatureControls: React.FC = () => {
   const [hasApiKey, setHasApiKey] = useState(false);
   const [apiKey, setApiKey] = useState('');
   const [modelName, setModelName] = useState('gemini-3.8-flash');
+  const [thinkingEnabled, setThinkingEnabled] = useState(true);
+  const [thinkingLevel, setThinkingLevel] = useState('high');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState('');
@@ -20,6 +22,8 @@ export const SuperadminFeatureControls: React.FC = () => {
         setAiEnabled(Boolean(data.is_enabled));
         setHasApiKey(Boolean(data.has_api_key));
         setModelName(data.model_name || 'gemini-3.8-flash');
+        setThinkingEnabled(data.thinking_enabled !== false);
+        setThinkingLevel(data.thinking_level || 'high');
       })
       .catch(() => setError('AI sozlamalarini yuklab bo‘lmadi.'))
       .finally(() => setLoading(false));
@@ -56,13 +60,35 @@ export const SuperadminFeatureControls: React.FC = () => {
     }
   };
 
+  const toggleThinking = async () => {
+    const next = !thinkingEnabled;
+    setThinkingEnabled(next);
+    setSaving(true);
+    setError('');
+    try {
+      const { data } = await apiClient.put('/ai/settings/', { thinking_enabled: next, thinking_level: thinkingLevel });
+      setThinkingEnabled(Boolean(data.thinking_enabled));
+      setNotice(next ? 'Miya (chuqur fikrlash) rejimi yoqildi.' : 'Miya rejimi o‘chirildi.');
+    } catch (err: any) {
+      setThinkingEnabled(!next);
+      setError(err.response?.data?.detail || 'Miya rejimini saqlab bo‘lmadi.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const saveAIConfig = async (event: React.FormEvent) => {
     event.preventDefault();
     setSaving(true);
     setError('');
     setNotice('');
     try {
-      const payload: Record<string, string | boolean> = { is_enabled: aiEnabled, model_name: modelName.trim() };
+      const payload: Record<string, string | boolean> = {
+        is_enabled: aiEnabled,
+        model_name: modelName.trim(),
+        thinking_enabled: thinkingEnabled,
+        thinking_level: thinkingLevel,
+      };
       if (apiKey.trim()) payload.api_key = apiKey.trim();
       const { data } = await apiClient.put('/ai/settings/', payload);
       setAiEnabled(Boolean(data.is_enabled));
@@ -117,6 +143,36 @@ export const SuperadminFeatureControls: React.FC = () => {
           <label className="block text-[11px] font-bold text-slate-700"><span className="inline-flex items-center gap-1"><KeyRound className="h-3 w-3" /> Gemini API kaliti</span>
             <input type="password" autoComplete="new-password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={hasApiKey ? 'Kalit saqlangan — almashtirish uchun yangisini kiriting' : 'API kalitini kiriting'} className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs" />
           </label>
+          <div className="flex items-center justify-between gap-3 rounded-xl border border-indigo-100 bg-white px-3 py-2.5">
+            <div>
+              <p className="text-[11px] font-extrabold text-slate-800">🧠 Miya rejimi (chuqur fikrlash)</p>
+              <p className="text-[10px] text-slate-500">AI javobdan oldin savolni tahlil qilib, har bir variantni tekshiradi</p>
+            </div>
+            <button
+              type="button"
+              role="switch"
+              aria-checked={thinkingEnabled}
+              disabled={saving || loading}
+              onClick={toggleThinking}
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition disabled:opacity-50 ${thinkingEnabled ? 'bg-indigo-600' : 'bg-slate-300'}`}
+            >
+              <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition ${thinkingEnabled ? 'translate-x-[22px]' : 'translate-x-1'}`} />
+            </button>
+          </div>
+
+          <label className="block text-[11px] font-bold text-slate-700">Fikrlash darajasi
+            <select
+              value={thinkingLevel}
+              onChange={(event) => setThinkingLevel(event.target.value)}
+              disabled={!thinkingEnabled}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs disabled:opacity-50"
+            >
+              <option value="low">Past — tezroq, yengil savollar</option>
+              <option value="medium">O‘rta — muvozanatli</option>
+              <option value="high">Yuqori — eng puxta tahlil (tavsiya)</option>
+            </select>
+          </label>
+
           <div className="flex items-center justify-between gap-3">
             <span className={`text-[10px] font-bold ${hasApiKey ? 'text-emerald-700' : 'text-amber-700'}`}>{hasApiKey ? 'API kaliti sozlangan' : 'API kaliti kiritilmagan'}</span>
             <button disabled={saving || loading} className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3 py-2 text-[11px] font-bold text-white hover:bg-indigo-700 disabled:opacity-50"><Save className="h-3.5 w-3.5" />Saqlash</button>

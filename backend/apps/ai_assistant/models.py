@@ -20,6 +20,13 @@ Vazifangiz:
         max_length=255,
         default="Eslatma: AI yordamchi tavsiyalari faqat o‘quv maqsadida taqdim etiladi."
     )
+    # "Brain" mode: let the model reason carefully before answering.
+    thinking_enabled = models.BooleanField(default=True)
+    thinking_level = models.CharField(
+        max_length=20,
+        default='high',
+        choices=[('low', 'Past'), ('medium', "O'rta"), ('high', 'Yuqori')],
+    )
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
