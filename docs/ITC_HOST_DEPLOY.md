@@ -137,13 +137,54 @@ Build vaqtida API manzili alohida ko'rsatilishi shart emas — frontend shu dome
 
 ---
 
-## 7. Tez-tez uchraydigan xatolar
+## 7. Parolni tiklash (akkauntga kirib bo'lmasa)
+
+Muhim: GitHubdagi kod yangilanishi **hostingdagi bazadagi parollarni o'zgartirmaydi**. Parollar har bir serverning bazasida alohida saqlanadi.
+
+### Variant A — Terminal / SSH bo'lsa
+
+```bash
+cd <loyiha>/backend
+python manage.py set_password superadmin <yangi_parol>
+```
+
+Boshqa akkauntlar uchun ham xuddi shunday:
+
+```bash
+python manage.py set_password admin <yangi_parol>
+python manage.py set_password nodirbek <yangi_parol>
+```
+
+### Variant B — Terminal bo'lmasa (env orqali)
+
+Hosting panelida **Environment variables** bo'limiga qo'shing:
+
+```env
+BOOTSTRAP_SUPERADMIN_USERNAME=superadmin
+BOOTSTRAP_SUPERADMIN_PASSWORD=<yangi_kuchli_parol>
+```
+
+So'ng **Restart** qiling. Ilova ishga tushganda superadmin paroli shu qiymatga o'rnatiladi (parol kodda saqlanmaydi).
+
+Kirgandan keyin bu ikki env o'zgaruvchini **o'chirib qo'ying** (aks holda har restartda parol yana shu qiymatga qaytadi).
+
+### Boshqa akkauntlar parolini almashtirish
+
+Superadmin sifatida kirgach:
+
+- `/panel/superadmin/` — adminlar parolini yangilash
+- `/panel/admin/` — o'quvchi (USER) parolini yangilash
+
+---
+
+## 8. Tez-tez uchraydigan xatolar
 
 | Xato | Sabab | Yechim |
 |---|---|---|
 | `DisallowedHost` | `ALLOWED_HOSTS` da domen yo'q | `ALLOWED_HOSTS = ["*"]` (kodda qilingan), qayta deploy + restart |
 | `404` faqat `/admin/` ishlaydi | eski `config` scaffold ishlatilgan | `config/` endi real sozlamalarga yo'naltirilgan — qayta deploy + restart |
 | `SECRET_KEY ... required` | `DEBUG=False`, kalit yo'q | `SECRET_KEY` qo'shish |
+| Login ishlamayapti / "Parol noto'g'ri" | hosting bazasidagi parol boshqacha | 7-bo'lim: parolni tiklash |
 | API 404 / tarmoq xatosi | frontend buildda API URL yo'q | `VITE_API_BASE_URL` bilan qayta build |
 | Statik fayllar chiqmaydi | `collectstatic` qilinmagan | `python manage.py collectstatic` |
 | Rasm yuklanmaydi | `MEDIA_ROOT` yozishga ruxsat yo'q | `media/` papkaga 755 huquq |

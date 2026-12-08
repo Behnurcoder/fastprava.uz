@@ -39,13 +39,16 @@ class Command(BaseCommand):
         defaults.update(extra_defaults)
 
         try:
-            user, _ = User.objects.get_or_create(username=username, defaults=defaults)
+            user, created = User.objects.get_or_create(username=username, defaults=defaults)
         except IntegrityError:
             self.stdout.write(self.style.ERROR(
                 f"[seed] {prefix} hisobini yaratib bo'lmadi: telefon raqami band bo'lishi mumkin."
             ))
             return None
-        user.set_password(password)
+        if created:
+            # Parol faqat hisob birinchi marta yaratilganda o'rnatiladi.
+            # Mavjud hisobning paroli keyingi seed'larda o'zgartirilmaydi.
+            user.set_password(password)
         user.role = role
         for field, value in extra_defaults.items():
             setattr(user, field, value)

@@ -1,16 +1,15 @@
-"""
-WSGI config for config project.
+"""Compatibility WSGI entry point for hosting panels that default to ``config``.
 
-It exposes the WSGI callable as a module-level variable named ``application``.
-
-For more information on this file, see
-https://docs.djangoproject.com/en/5.2/howto/deployment/wsgi/
+The real application lives in ``backend/fastprava_core``. Importing it here
+means both ``config.wsgi:application`` and ``fastprava_core.wsgi:application``
+serve the same project (including the optional superadmin bootstrap).
 """
 
-import os
+import sys
+from pathlib import Path
 
-from django.core.wsgi import get_wsgi_application
+BACKEND_DIR = Path(__file__).resolve().parent.parent / 'backend'
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
 
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'config.settings')
-
-application = get_wsgi_application()
+from fastprava_core.wsgi import application  # noqa: E402,F401
