@@ -10,8 +10,15 @@ from .serializers import SubscriptionPlanSerializer, UserSubscriptionSerializer,
 from apps.accounts.permissions import IsSuperAdmin, IsAdminOrSuperAdmin
 
 class SubscriptionPlanViewSet(viewsets.ModelViewSet):
-    queryset = SubscriptionPlan.objects.filter(is_active=True)
     serializer_class = SubscriptionPlanSerializer
+
+    def get_queryset(self):
+        # Superadmins manage every plan (including deactivated ones);
+        # everyone else only sees active plans.
+        user = self.request.user
+        if user and user.is_authenticated and user.is_superadmin():
+            return SubscriptionPlan.objects.all().order_by('price', 'id')
+        return SubscriptionPlan.objects.filter(is_active=True).order_by('price', 'id')
 
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:

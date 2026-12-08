@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
@@ -35,6 +35,27 @@ import { ProfilePage } from './pages/ProfilePage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { SuperadminDashboardPage } from './pages/SuperadminDashboardPage';
 
+// Return to the top of the new page on every navigation (or jump to the
+// in-page anchor when the URL has a hash, e.g. /#about from another page).
+const ScrollToTop: React.FC = () => {
+  const { pathname, hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const timer = window.setTimeout(() => {
+        document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'auto' as ScrollBehavior });
+      }, 60);
+      return () => window.clearTimeout(timer);
+    }
+    window.scrollTo(0, 0);
+    document.querySelectorAll('.main-scroll').forEach((el) => {
+      el.scrollTop = 0;
+    });
+  }, [pathname, hash]);
+
+  return null;
+};
+
 const MobileBackButton: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -68,7 +89,7 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return (
       <div className={`min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors ${isExamSession ? 'exam-shell' : ''}`}>
         {!isExamSession && <Sidebar />}
-        <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        <div className="main-scroll flex-1 flex flex-col min-w-0 overflow-y-auto">
           <main className="flex-1">
             {/* Keep the mobile back button clear of the floating sidebar menu. */}
             <div className="pl-14 lg:pl-0">
@@ -142,6 +163,7 @@ export const App: React.FC = () => {
           <SiteSettingsProvider>
             <Router>
             <MaintenanceBanner />
+            <ScrollToTop />
             <UpdateChecker />
             <PageNavigationLoader />
             <Layout>
