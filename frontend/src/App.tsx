@@ -60,8 +60,11 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user } = useAuth();
   const location = useLocation();
   const isExamSession = location.pathname.startsWith('/exam/');
+  // The public homepage always uses the top navbar layout (even when logged
+  // in) so it looks the same for everyone; cabinet pages use the sidebar.
+  const isHomePage = location.pathname === '/';
 
-  if (user) {
+  if (user && !isHomePage) {
     return (
       <div className={`min-h-screen flex bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 transition-colors ${isExamSession ? 'exam-shell' : ''}`}>
         {!isExamSession && <Sidebar />}

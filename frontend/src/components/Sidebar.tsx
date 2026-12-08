@@ -66,7 +66,7 @@ export const Sidebar: React.FC = () => {
       {/* Mobile floating menu button (no top navbar) */}
       <button
         onClick={() => setMobileOpen(true)}
-        className="lg:hidden fixed top-3 left-3 z-50 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 shadow-md hover:bg-slate-50 dark:hover:bg-slate-800 transition"
+        className="sidebar-menu-btn lg:hidden fixed top-3 left-3 z-50 p-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 shadow-md hover:bg-slate-50 dark:hover:bg-slate-800 transition"
         aria-label="Menu"
       >
         <Menu className="w-5 h-5" />

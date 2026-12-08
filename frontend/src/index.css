@@ -138,6 +138,11 @@ html, body, #root {
   height: calc(100dvh - 2.25rem);
 }
 
+/* The floating mobile menu button must also sit below the banner. */
+.maintenance-banner-on .sidebar-menu-btn {
+  top: calc(2.25rem + 0.75rem);
+}
+
 /* Maintenance / test-mode top banner.
    Each copy carries its own half-screen gap. The strip moves by exactly one
    copy + gap, so the second copy starts entering when the first one is half
