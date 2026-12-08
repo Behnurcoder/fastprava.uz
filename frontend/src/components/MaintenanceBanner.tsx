@@ -34,14 +34,16 @@ export const MaintenanceBanner: React.FC = () => {
           </span>
           <div className="relative flex-1 overflow-hidden">
             <div className="maintenance-marquee flex w-max text-xs font-bold">
-              <span className="maintenance-copy">
-                {message}
-                <span className="mx-10 text-amber-700">•</span>
-              </span>
-              <span className="maintenance-copy" aria-hidden="true">
-                {message}
-                <span className="mx-10 text-amber-700">•</span>
-              </span>
+              {Array.from({ length: 12 }).map((_, index) => (
+                <span
+                  key={index}
+                  className="maintenance-copy"
+                  aria-hidden={index > 0 ? 'true' : undefined}
+                >
+                  {message}
+                  <span className="mx-10 text-amber-700">•</span>
+                </span>
+              ))}
             </div>
           </div>
         </div>
