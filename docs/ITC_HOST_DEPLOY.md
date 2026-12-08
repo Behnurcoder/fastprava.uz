@@ -189,3 +189,15 @@ Superadmin sifatida kirgach:
 | API 404 / tarmoq xatosi | frontend buildda API URL yo'q | `VITE_API_BASE_URL` bilan qayta build |
 | Statik fayllar chiqmaydi | `collectstatic` qilinmagan | `python manage.py collectstatic` |
 | Rasm yuklanmaydi | `MEDIA_ROOT` yozishga ruxsat yo'q | `media/` papkaga 755 huquq |
+
+---
+
+## 9. Ilovalarga "yangi versiya mavjud" xabari
+
+O'rnatilgan PWA/APK ilovalar har 60 soniyada serverdagi `/version.json` ni tekshiradi.
+Yangi reliz chiqarishda faqat bitta joyni o'zgartiring:
+
+1. `frontend/src/version.ts` dagi `APP_VERSION` ni oshiring (masalan `1.1.0` → `1.2.0`).
+2. `npm run build` — build `dist/version.json` ni avtomatik yozadi.
+3. Deploy + restart. Eski ilovada "Yangi versiya mavjud!" banner chiqadi:
+   brauzer/PWA foydalanuvchisi "Hozir yangilash"ni bosadi, APK foydalanuvchisi yangi APK'ni yuklab oladi.

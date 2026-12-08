@@ -54,6 +54,15 @@ def android_apk(request):
     return HttpResponse('Android ilova fayli topilmadi.', status=404, content_type='text/plain; charset=utf-8')
 
 
+def version_json(request):
+    version_file = FRONTEND_DIST / 'version.json'
+    if version_file.exists():
+        response = FileResponse(open(version_file, 'rb'), content_type='application/json')
+        response['Cache-Control'] = 'no-cache, must-revalidate'
+        return response
+    return HttpResponse('{"version": "0.0.0"}', content_type='application/json')
+
+
 def frontend_index(request, path=None):
     index_file = FRONTEND_DIST / 'index.html'
     if index_file.exists():
@@ -77,6 +86,7 @@ if (FRONTEND_DIST / 'index.html').exists():
             {'document_root': str(FRONTEND_DIST)},
         ),
         path('downloads/fastprava-android.apk', android_apk, name='android-apk'),
+        path('version.json', version_json, name='version-json'),
         # Everything else goes to the React router, except real Django routes.
-        re_path(r'^(?!api/|panel/|django-admin/|static/|media/|downloads/).*$', frontend_index),
+        re_path(r'^(?!api/|panel/|django-admin/|static/|media/|downloads/|version\.json$).*$', frontend_index),
     ]
