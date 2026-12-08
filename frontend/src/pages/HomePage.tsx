@@ -4,11 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
-  Car, Award, CheckCircle2, ShieldCheck, ArrowRight, BookOpen,
-  Bot, Sparkles, Clock, Play, HelpCircle, Phone, Mail, MapPin,
+  Award, CheckCircle2, ShieldCheck, ArrowRight, BookOpen,
+  Bot, Sparkles, Play, HelpCircle, Phone, Mail, MapPin,
   ChevronDown, ChevronUp, Layers, Check, Send, Globe, Zap, FileText,
   Download, Smartphone, WifiOff
 } from 'lucide-react';
+import { IPhoneShowcase } from '../components/IPhoneShowcase';
 
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
@@ -165,52 +166,9 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* Visual Simulator Showcase */}
+            {/* iPhone 18 Pro showcase — drag to rotate */}
             <div className="relative">
-              <div className="bg-slate-900 text-white rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-800 space-y-6">
-                <div className="flex justify-between items-center pb-4 border-b border-slate-800">
-                  <div className="flex items-center space-x-3">
-                    <div className="w-10 h-10 rounded-xl bg-brand-600 flex items-center justify-center font-bold">
-                      <Car className="w-5 h-5 text-white" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-white">{tx('FASTPRAVA Davlat Imtihon Simulyatori', 'Государственный симулятор экзамена FASTPRAVA', 'FASTPRAVA State Exam Simulator')}</h4>
-                      <p className="text-[11px] text-slate-400">{tx('B toifasi • 20 ta savol • 20 daqiqa', 'Категория B • 20 вопросов • 20 минут', 'Category B • 20 questions • 20 minutes')}</p>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-extrabold rounded-full animate-pulse">
-                    {tx('JONLI IMTIHON', 'ЭКЗАМЕН ИДЁТ', 'LIVE EXAM')}
-                  </span>
-                </div>
-
-                <div className="p-4 bg-slate-800/80 rounded-2xl border border-slate-700 space-y-3">
-                  <div className="flex justify-between text-xs text-slate-400">
-                    <span>{tx('Savol 14 / 20', 'Вопрос 14 / 20', 'Question 14 / 20')}</span>
-                    <span className="font-mono text-amber-400 font-bold flex items-center space-x-1">
-                      <Clock className="w-3.5 h-3.5" />
-                      <span>15:42</span>
-                    </span>
-                  </div>
-                  <p className="text-sm font-bold text-white leading-snug">
-                    {tx('Qaysi yo‘l belgisi tartibga solinmagan chorrahalardan birinchi bo‘lib o‘tish huquqini beradi?', 'Какой дорожный знак даёт право проехать первым на нерегулируемом перекрёстке?', 'Which road sign gives the right to pass first at an uncontrolled intersection?')}
-                  </p>
-                </div>
-
-                <div className="space-y-2 text-xs">
-                  <div className="p-3 bg-emerald-600/30 border border-emerald-500 rounded-xl flex items-center justify-between font-semibold text-emerald-300">
-                    <span>{tx('A) 2.1 "Asosiy yo‘l" (Romb shaklidagi sariq belgi)', 'A) 2.1 «Главная дорога» (жёлтый ромб)', 'A) 2.1 "Main road" (yellow diamond sign)')}</span>
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  </div>
-                  <div className="p-3 bg-slate-800 rounded-xl text-slate-400 border border-slate-700">
-                    <span>{tx('B) 2.4 "Yo‘l bering" (Teskari uchburchak)', 'B) 2.4 «Уступите дорогу» (перевёрнутый треугольник)', 'B) 2.4 "Give way" (inverted triangle)')}</span>
-                  </div>
-                </div>
-
-                <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                  <span>{tx('Server-side tekshiruv tizimi', 'Серверная проверка ответов', 'Server-side answer checking')}</span>
-                  <span className="text-white font-bold">{tx("98.8% O'quvchilar tavsiyasi", '98,8% рекомендаций учащихся', '98.8% learner recommendation')}</span>
-                </div>
-              </div>
+              <IPhoneShowcase />
             </div>
           </div>
         </div>

@@ -146,8 +146,21 @@ html, body, #root {
   padding-right: 50vw;
 }
 
+/* iPhone showcase gentle float */
+@keyframes iphone-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.iphone-float {
+  animation: iphone-float 6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .maintenance-marquee {
+    animation: none;
+  }
+  .iphone-float {
     animation: none;
   }
 }
