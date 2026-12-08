@@ -20,11 +20,11 @@ Yoki kodni ZIP qilib yuklab, app rootga chiqarib qo'ying.
 
 ---
 
-## 2. Muhim: to'g'ri WSGI fayl
+## 2. WSGI / settings
 
-Repo rootidagi `config/` papkasi — bo'sh Django scaffold. Uni ishlatmang!
+Repo rootidagi `config/` endi real `backend/fastprava_core` sozlamalari va URL'lariga yo'naltirilgan (compatibility shim). Shuning uchun hosting panel `config.settings` yoki `fastprava_core.settings` ni tanlasa ham sayt bir xil ishlaydi.
 
-To'g'ri sozlamalar:
+Tavsiya etilgan (aniq) sozlamalar:
 
 ```
 Application root : <loyiha papkasi>/backend
@@ -32,7 +32,7 @@ WSGI entry point : fastprava_core.wsgi:application
 DJANGO_SETTINGS_MODULE : fastprava_core.settings
 ```
 
-Agar panel faqat repo rootni tanisa, app root sifatida `backend` papkasini ko'rsating.
+Agar panel faqat repo rootni tanisa, hech narsani o'zgartirmasdan `config.wsgi:application` bilan ham ishlaydi.
 
 ---
 
@@ -113,21 +113,27 @@ Yechim:
 
 ---
 
-## 6. Frontendni build qilish
+## 6. Frontend
 
-Frontend alohida joylashtiriladi (statik sayt sifatida) yoki Nginx orqali beriladi.
-Build vaqtida API manzili domen bo'lishi shart:
+Tayyor build (`frontend/dist/`) repoga qo'shilgan. Django productionda uni o'zi beradi:
+
+- `/` — React ilovasi
+- `/api/` — REST API
+- `/panel/` — Django panel
+
+Agar frontendni o'zgartirsangiz, qayta build qilib, `dist` ni commit qiling:
 
 ```powershell
 cd frontend
 npm install
-$env:VITE_API_BASE_URL="https://fastprava-uz.itc-host.uz/api"
 npm run build
+cd ..
+git add -f frontend/dist
+git commit -m "Update frontend build"
+git push origin main
 ```
 
-Natija: `frontend/dist/` — shu papkani saytning public/static ildiziga qo'ying.
-
-Agar frontend va backend bitta domenda bo'lsa, Nginx (yoki hosting sozlamasi) `/api/` ni backendga, qolganini `frontend/dist` ga yo'naltirishi kerak.
+Build vaqtida API manzili alohida ko'rsatilishi shart emas — frontend shu domenning `/api/` qismiga murojaat qiladi.
 
 ---
 
@@ -136,7 +142,7 @@ Agar frontend va backend bitta domenda bo'lsa, Nginx (yoki hosting sozlamasi) `/
 | Xato | Sabab | Yechim |
 |---|---|---|
 | `DisallowedHost` | `ALLOWED_HOSTS` da domen yo'q | `ALLOWED_HOSTS = ["*"]` (kodda qilingan), qayta deploy + restart |
-| `404` faqat `/admin/` ishlaydi | noto'g'ri settings (`config.settings`) | `fastprava_core.settings` ishlatish |
+| `404` faqat `/admin/` ishlaydi | eski `config` scaffold ishlatilgan | `config/` endi real sozlamalarga yo'naltirilgan — qayta deploy + restart |
 | `SECRET_KEY ... required` | `DEBUG=False`, kalit yo'q | `SECRET_KEY` qo'shish |
 | API 404 / tarmoq xatosi | frontend buildda API URL yo'q | `VITE_API_BASE_URL` bilan qayta build |
 | Statik fayllar chiqmaydi | `collectstatic` qilinmagan | `python manage.py collectstatic` |
