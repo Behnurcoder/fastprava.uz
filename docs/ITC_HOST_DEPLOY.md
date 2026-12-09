@@ -202,6 +202,20 @@ Yangi reliz chiqarishda faqat bitta joyni o'zgartiring:
 3. Deploy + restart. Eski ilovada "Yangi versiya mavjud!" banner chiqadi:
    brauzer/PWA foydalanuvchisi "Hozir yangilash"ni bosadi, APK foydalanuvchisi yangi APK'ni yuklab oladi.
 
+APK'ni qayta yig'ishdan oldin `frontend/public/downloads/fastprava-android.apk` ni
+vaqtincha olib tashlang: aks holda Capacitor eski APK'ni yangi APK ichiga ham
+jo'naltiradi va fayl hajmi ikki barobar oshadi. Tartib:
+
+```bash
+cd frontend
+rm public/downloads/fastprava-android.apk   # PowerShell: Remove-Item ...
+npm run build
+npx cap sync android
+cd android && ./gradlew assembleDebug && cd ..
+cp android/app/build/outputs/apk/debug/app-debug.apk public/downloads/fastprava-android.apk
+npm run build   # dist ichiga APK nusxasini qo'shadi
+```
+
 ---
 
 ## 10. Docker bilan joylashtirish (hosting panel)

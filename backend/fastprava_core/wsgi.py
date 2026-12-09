@@ -141,6 +141,17 @@ def _bootstrap_superadmin():
     username = os.getenv('BOOTSTRAP_SUPERADMIN_USERNAME', '').strip()
     password = os.getenv('BOOTSTRAP_SUPERADMIN_PASSWORD', '')
     if not username or len(password) < 6:
+        try:
+            from apps.accounts.models import User
+
+            if not User.objects.exists():
+                print(
+                    '[fastprava] database has no users. Set '
+                    'BOOTSTRAP_SUPERADMIN_USERNAME and BOOTSTRAP_SUPERADMIN_PASSWORD '
+                    'in the panel environment to create the first superadmin.'
+                )
+        except Exception:
+            pass
         return
 
     try:
