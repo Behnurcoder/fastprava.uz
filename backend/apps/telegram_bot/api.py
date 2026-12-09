@@ -14,6 +14,24 @@ from typing import Any
 import requests
 
 
+def default_token() -> str:
+    """Return the bot token from the environment or the database.
+
+    Hosting panels that cannot inject environment variables let the
+    superadmin paste the token in the Telegram bot panel instead; it is then
+    stored in TelegramSettings.bot_token and never exposed via the API.
+    """
+    env_token = (os.getenv('TELEGRAM_BOT_TOKEN', '') or '').strip()
+    if env_token:
+        return env_token
+    try:
+        from apps.telegram_bot.models import TelegramSettings
+
+        return (TelegramSettings.load().bot_token or '').strip()
+    except Exception:  # database not ready yet
+        return ''
+
+
 class TelegramError(Exception):
     def __init__(self, method: str, description: str, status_code: int | None = None):
         self.method = method
@@ -24,7 +42,7 @@ class TelegramError(Exception):
 
 class TelegramAPI:
     def __init__(self, token: str | None = None, timeout: int = 25):
-        self.token = (token or os.getenv('TELEGRAM_BOT_TOKEN', '') or '').strip()
+        self.token = (token if token is not None else default_token())
         self.timeout = timeout
         self.session = requests.Session()
         self._me: dict[str, Any] | None = None

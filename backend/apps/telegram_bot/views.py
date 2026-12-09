@@ -79,6 +79,43 @@ class SiteNotificationListView(views.APIView):
         ])
 
 
+class TelegramTokenView(views.APIView):
+    """Store the bot token from the superadmin panel (hosting env fallback)."""
+
+    permission_classes = [IsSuperAdmin]
+
+    def get(self, request):
+        settings_obj = TelegramSettings.load()
+        return Response({
+            'configured': bool(_api().configured),
+            'bot_username': settings_obj.bot_username,
+        })
+
+    def post(self, request):
+        token = str((request.data or {}).get('token') or '').strip()
+        settings_obj = TelegramSettings.load()
+        settings_obj.bot_token = token
+        settings_obj.save(update_fields=['bot_token', 'updated_at'])
+
+        if not token:
+            return Response({'configured': False, 'bot_username': settings_obj.bot_username})
+
+        try:
+            info = TelegramAPI(token=token).get_me()
+            settings_obj.bot_username = info.get('username') or ''
+            settings_obj.last_error = ''
+            settings_obj.save(update_fields=['bot_username', 'last_error', 'updated_at'])
+        except TelegramError as exc:
+            settings_obj.last_error = str(exc.description or exc)[:500]
+            settings_obj.save(update_fields=['last_error', 'updated_at'])
+            return Response(
+                {'detail': f'Token notogri yoki bot bilan aloqa yoq: {settings_obj.last_error}',
+                 'code': 'telegram_error'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response({'configured': True, 'bot_username': settings_obj.bot_username})
+
+
 class TelegramHealthView(views.APIView):
     """Public liveness probe for the long-polling bot process.
 

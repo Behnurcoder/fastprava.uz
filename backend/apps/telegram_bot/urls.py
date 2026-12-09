@@ -13,11 +13,13 @@ from .views import (
     TelegramStatusView,
     TelegramSupportThreadDetailView,
     TelegramSupportThreadsView,
+    TelegramTokenView,
 )
 
 urlpatterns = [
     path('notifications/', SiteNotificationListView.as_view(), name='site-notifications'),
     path('health/', TelegramHealthView.as_view(), name='telegram-health'),
+    path('token/', TelegramTokenView.as_view(), name='telegram-token'),
     path('status/', TelegramStatusView.as_view(), name='telegram-status'),
     path('maintenance/', TelegramMaintenanceView.as_view(), name='telegram-maintenance'),
     path('broadcast/', TelegramBroadcastView.as_view(), name='telegram-broadcast'),

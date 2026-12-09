@@ -14,6 +14,10 @@ class TelegramSettings(models.Model):
     # Telegram does not expose real button colours; a coloured circle emoji is
     # used as the accent on buttons that do not already carry an emoji.
     button_color = models.CharField(max_length=20, default='green')
+    # Bot token can also be stored here so shared hosting panels that cannot
+    # pass environment variables still work. Read from the panel only; never
+    # expose it through the API.
+    bot_token = models.CharField(max_length=255, blank=True, default='')
     # Runtime diagnostics used by the panel and the public /health endpoint.
     bot_username = models.CharField(max_length=255, blank=True, default='')
     last_poll_at = models.DateTimeField(null=True, blank=True)

@@ -99,6 +99,9 @@ export const SuperadminTelegramBot: React.FC = () => {
   const [newBotAdmin, setNewBotAdmin] = useState('');
   const [newSiteAdmin, setNewSiteAdmin] = useState('');
 
+  const [tokenInput, setTokenInput] = useState('');
+  const [savingToken, setSavingToken] = useState(false);
+
   const [mainChannel, setMainChannel] = useState('');
   const [requiredChannel, setRequiredChannel] = useState('');
   const [requiredInvite, setRequiredInvite] = useState('');
@@ -225,6 +228,34 @@ export const SuperadminTelegramBot: React.FC = () => {
       setError(err?.response?.data?.detail || 'Javob yuborilmadi.');
     } finally {
       setSendingReply(false);
+    }
+  };
+
+  const saveToken = async () => {
+    setSavingToken(true);
+    try {
+      const { data } = await apiClient.post('/telegram/token/', { token: tokenInput.trim() });
+      setTokenInput('');
+      await loadStatus();
+      flash(`Token saqlandi${data.bot_username ? `: @${data.bot_username}` : ''}.`);
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || 'Token saqlanmadi.');
+    } finally {
+      setSavingToken(false);
+    }
+  };
+
+  const clearToken = async () => {
+    setSavingToken(true);
+    try {
+      await apiClient.post('/telegram/token/', { token: '' });
+      setTokenInput('');
+      await loadStatus();
+      flash("Token o'chirildi.");
+    } catch (err: any) {
+      setError(err?.response?.data?.detail || "Tokenni o'chirib bo'lmadi.");
+    } finally {
+      setSavingToken(false);
     }
   };
 
@@ -421,6 +452,41 @@ export const SuperadminTelegramBot: React.FC = () => {
             yuborgan foydalanuvchi superadmin bo'ladi (yoki <code className="mx-1 rounded bg-white px-1.5 py-0.5">TELEGRAM_SETUP_CODE</code> bilan).
           </div>
         )}
+      </div>
+
+      {/* Bot token */}
+      <div className={card}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
+              <Bot className="h-4 w-4 text-sky-600" /> Bot tokeni
+            </h3>
+            <p className="mt-1 text-xs text-slate-500">
+              Hosting paneli env qiymatlarini uzatmasa, token shu yerga yoziladi. Saqlang, keyin
+              bot o'zi qayta ishga tushadi (1-2 daqiqa).
+            </p>
+          </div>
+          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${status?.configured ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}`}>
+            {status?.configured ? 'Saqlangan' : 'Bo\'sh'}
+          </span>
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <input
+            type="password"
+            className={`${input} sm:max-w-xs`}
+            placeholder="123456789:AAH..."
+            value={tokenInput}
+            onChange={(event) => setTokenInput(event.target.value)}
+          />
+          <button className={primaryBtn} disabled={savingToken || !tokenInput.trim()} onClick={() => void saveToken()}>
+            {savingToken ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Saqlash
+          </button>
+          {status?.configured && (
+            <button className={softBtn} disabled={savingToken} onClick={() => void clearToken()}>
+              <Trash2 className="h-3.5 w-3.5" /> Tokenni o'chirish
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Maintenance */}
