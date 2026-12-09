@@ -132,12 +132,12 @@ class LoginSerializer(serializers.Serializer):
     password = serializers.CharField(required=True, write_only=True)
 
     def validate(self, attrs):
-        login_input = attrs.get('login')
+        login_input = (attrs.get('login') or '').strip()
         password = attrs.get('password')
 
-        # Find user by username, email or phone_number
+        # Find user by username (case-insensitive), email or phone_number
         user = (
-            User.objects.filter(username=login_input).first() or
+            User.objects.filter(username__iexact=login_input).first() or
             User.objects.filter(email__iexact=login_input).first() or
             User.objects.filter(phone_number=login_input).first()
         )

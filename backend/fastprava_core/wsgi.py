@@ -187,9 +187,9 @@ def _bootstrap_superadmin():
         user.is_staff = True
         user.is_superuser = True
         user.save()
-    except Exception:
-        # Never break application startup because of the optional bootstrap.
-        pass
+        print(f'[fastprava] bootstrap superadmin ready: {username}')
+    except Exception as exc:
+        print(f'[fastprava] bootstrap superadmin failed: {exc}')
 
 
 _bootstrap_superadmin()
