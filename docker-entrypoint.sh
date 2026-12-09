@@ -1,17 +1,20 @@
 #!/bin/sh
 # FastPrava container entrypoint.
 #
-# Hosting panels sometimes start the image with their own command and/or mount
-# an empty volume over the SQLite database. That leaves the database without
-# tables, so every API call (including login) fails with "no such table ...".
-# This entrypoint makes startup deterministic:
+# Startup is deterministic and never resurrects deleted content:
 #   1. pick a writable SQLite location,
-#   2. restore the bundled seed database when the current one is empty,
+#   2. optionally restore the bundled seed database - only when
+#      RESTORE_SEED_DB=1 is set explicitly (default: off),
 #   3. apply migrations (with retries) before the server starts.
+#
+# Restoring the seed database automatically is intentionally OFF: administrators
+# delete demo users/lessons/signs from the live site, and a redeploy must not
+# bring them back. Set RESTORE_SEED_DB=1 only on a brand new install.
 set -e
 
 db_path="${SQLITE_PATH:-/app/db.sqlite3}"
 seed_path="${SQLITE_SEED_PATH:-}"
+restore_seed="${RESTORE_SEED_DB:-0}"
 
 seed_candidates="/opt/fastprava/db.seed.sqlite3 /app/db.seed.sqlite3"
 
@@ -53,7 +56,9 @@ if [ -z "${DATABASE_URL:-}" ]; then
     fi
   fi
 
-  if ! python - "$db_path" <<'PY'
+  case "$(printf '%s' "$restore_seed" | tr '[:upper:]' '[:lower:]')" in
+    1|true|yes|on)
+      if ! python - "$db_path" <<'PY'
 import sqlite3
 import sys
 
@@ -66,12 +71,17 @@ try:
 except Exception:
     sys.exit(1)
 PY
-  then
-    if [ -n "$seed_path" ] && [ -f "$seed_path" ]; then
-      echo "[fastprava] database has no tables - restoring bundled seed database"
-      cp -f "$seed_path" "$db_path"
-    fi
-  fi
+      then
+        if [ -n "$seed_path" ] && [ -f "$seed_path" ]; then
+          echo "[fastprava] database has no tables - restoring bundled seed database (RESTORE_SEED_DB=1)"
+          cp -f "$seed_path" "$db_path"
+        fi
+      fi
+      ;;
+    *)
+      echo "[fastprava] seed database restore is disabled (RESTORE_SEED_DB=$restore_seed)"
+      ;;
+  esac
 fi
 
 attempt=1

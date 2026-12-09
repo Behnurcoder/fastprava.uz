@@ -4,10 +4,10 @@ WSGI config for the FastPrava project.
 Besides exposing the WSGI callable, this module keeps production containers
 alive without manual commands:
 
-* ``_prepare_sqlite`` picks a writable SQLite location and, when the current
-  database has no tables at all (a common result of a hosting panel mounting an
-  empty volume), restores the database that was bundled into the image. Without
-  this, every API call - including login - fails with "no such table".
+* ``_prepare_sqlite`` picks a writable SQLite location so a read-only app
+  directory cannot break the database. Restoring the bundled seed database is
+  opt-in (``RESTORE_SEED_DB=1``) so deleted demo content never comes back on a
+  redeploy.
 * ``_auto_migrate`` applies pending migrations on startup.
 * ``_bootstrap_superadmin`` can reset the superadmin password from env vars for
   panels that provide no shell access.
@@ -49,7 +49,7 @@ def _has_core_tables(db_path: Path) -> bool:
 
 
 def _prepare_sqlite():
-    """Use a writable SQLite file and restore the bundled DB when it is empty."""
+    """Use a writable SQLite file; restore the bundled DB only when asked to."""
     if os.getenv('DATABASE_URL'):
         return
 
@@ -81,6 +81,12 @@ def _prepare_sqlite():
                 db_path = fallback
 
     if _has_core_tables(db_path):
+        return
+
+    restore_seed = os.getenv('RESTORE_SEED_DB', '0').strip().lower()
+    if restore_seed not in ('1', 'true', 'yes', 'on'):
+        # Migrations will create a clean database. Never re-import demo content
+        # that an administrator has deleted from the live site.
         return
 
     seed_candidates = [

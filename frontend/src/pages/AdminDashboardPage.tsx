@@ -14,6 +14,31 @@ export const AdminDashboardPage: React.FC = () => {
   const { t, language } = useLanguage();
   const { siteSettings, setSiteSettingsData } = useSiteSettings();
   const tx = (uz: string, ru: string, en: string) => language === 'ru' ? ru : language === 'en' ? en : uz;
+
+  // Admin forms accept links *and* files. When a file is selected the request
+  // is sent as multipart/form-data; otherwise it stays plain JSON.
+  const buildSavePayload = (
+    fields: Record<string, any>,
+    files: Record<string, File | null>,
+  ) => {
+    const hasFile = Object.values(files).some(Boolean);
+    if (!hasFile) {
+      return { payload: fields as any, config: undefined as any };
+    }
+    const data = new FormData();
+    Object.entries(fields).forEach(([key, value]) => {
+      if (value === undefined || value === null) return;
+      data.append(key, String(value));
+    });
+    Object.entries(files).forEach(([key, file]) => {
+      if (file) data.append(key, file);
+    });
+    return {
+      payload: data as any,
+      config: { headers: { 'Content-Type': 'multipart/form-data' } } as any,
+    };
+  };
+
   const can = (permission: string) => user?.role === 'SUPERADMIN' || Boolean((user?.admin_permissions as any)?.[permission]);
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tests' | 'lessons' | 'signs' | 'practical' | 'attendance' | 'support'>('overview');
   const [stats, setStats] = useState<any>(null);
@@ -79,10 +104,13 @@ export const AdminDashboardPage: React.FC = () => {
     title_uz: '',
     description_uz: '',
     category: 'Umumiy qoidalar',
-    video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+    video_url: '',
     duration_minutes: 25,
     order: 1,
   });
+  // Files are uploaded in the same request (multipart/form-data) when selected.
+  const [lessonVideoFile, setLessonVideoFile] = useState<File | null>(null);
+  const [lessonCoverFile, setLessonCoverFile] = useState<File | null>(null);
 
   // Signs tab state
   const [signsList, setSignsList] = useState<any[]>([]);
@@ -97,6 +125,7 @@ export const AdminDashboardPage: React.FC = () => {
     description_uz: '',
     image_url: '',
   });
+  const [signImageFile, setSignImageFile] = useState<File | null>(null);
 
   // Practical Videos tab state
   const [practicalList, setPracticalList] = useState<any[]>([]);
@@ -106,11 +135,13 @@ export const AdminDashboardPage: React.FC = () => {
     title_uz: '',
     description: '',
     category: 'Avtodrom mashqlari',
-    video_url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-    thumbnail_url: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=600',
+    video_url: '',
+    thumbnail_url: '',
     duration_minutes: 15,
     license_category: 'B',
   });
+  const [practicalVideoFile, setPracticalVideoFile] = useState<File | null>(null);
+  const [practicalThumbFile, setPracticalThumbFile] = useState<File | null>(null);
 
   // Attendance tab state
   const [attendanceLogs, setAttendanceLogs] = useState<any[]>([]);
@@ -474,17 +505,36 @@ export const AdminDashboardPage: React.FC = () => {
   // CREATE LESSON
   const handleCreateLesson = async (e: React.FormEvent) => {
     e.preventDefault();
+    const hasVideo = Boolean(
+      lessonForm.video_url.trim() || lessonVideoFile || editingLesson?.video_file || editingLesson?.video_url
+    );
+    if (!hasVideo) {
+      alert(tx(
+        "Video havolasini kiriting yoki video fayl yuklang.",
+        'Введите ссылку на видео или загрузите видеофайл.',
+        'Enter a video link or upload a video file.'
+      ));
+      return;
+    }
     try {
+      const { payload, config } = buildSavePayload(
+        { ...lessonForm, video_url: lessonForm.video_url.trim() },
+        { video_file: lessonVideoFile, cover_image: lessonCoverFile },
+      );
       if (editingLesson) {
-        await apiClient.patch(`/materials/lessons/${editingLesson.id}/`, lessonForm);
+        await apiClient.patch(`/materials/lessons/${editingLesson.id}/`, payload, config);
         setEditingLesson(null);
         setShowCreateLessonModal(false);
+        setLessonVideoFile(null);
+        setLessonCoverFile(null);
         loadTabData('lessons');
         alert(tx('Darslik tahrirlandi!', 'Урок обновлён!', 'Lesson updated!'));
         return;
       }
-      await apiClient.post('/materials/lessons/', lessonForm);
+      await apiClient.post('/materials/lessons/', payload, config);
       setShowCreateLessonModal(false);
+      setLessonVideoFile(null);
+      setLessonCoverFile(null);
       loadTabData('lessons');
       alert(tx("Video darslik qo'shildi!", 'Видеоурок добавлен!', 'Video lesson added!'));
     } catch {
@@ -505,6 +555,8 @@ export const AdminDashboardPage: React.FC = () => {
 
   const openLessonEditor = (lesson: any) => {
     setEditingLesson(lesson);
+    setLessonVideoFile(null);
+    setLessonCoverFile(null);
     setLessonForm({
       title_uz: lesson.title_uz || '',
       description_uz: lesson.description_uz || '',
@@ -520,16 +572,22 @@ export const AdminDashboardPage: React.FC = () => {
   const handleCreateSign = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
+      const { payload, config } = buildSavePayload(
+        { ...signForm, image_url: signForm.image_url.trim() },
+        { sign_image: signImageFile },
+      );
       if (editingSign) {
-        await apiClient.patch(`/materials/road-signs/${editingSign.id}/`, signForm);
+        await apiClient.patch(`/materials/road-signs/${editingSign.id}/`, payload, config);
         setEditingSign(null);
         setShowCreateSignModal(false);
+        setSignImageFile(null);
         loadTabData('signs');
         alert(tx("Yo'l belgisi tahrirlandi!", 'Знак обновлён!', 'Road sign updated!'));
         return;
       }
-      await apiClient.post('/materials/road-signs/', signForm);
+      await apiClient.post('/materials/road-signs/', payload, config);
       setShowCreateSignModal(false);
+      setSignImageFile(null);
       loadTabData('signs');
       alert(tx("Yo'l belgisi qo'shildi!", 'Дорожный знак добавлен!', 'Road sign added!'));
     } catch {
@@ -550,6 +608,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const openSignEditor = (sign: any) => {
     setEditingSign(sign);
+    setSignImageFile(null);
     setSignForm({
       sign_number: sign.sign_number || '',
       name_uz: sign.name_uz || '',
@@ -564,17 +623,40 @@ export const AdminDashboardPage: React.FC = () => {
   // CREATE PRACTICAL VIDEO
   const handleCreatePractical = async (e: React.FormEvent) => {
     e.preventDefault();
+    const hasVideo = Boolean(
+      practicalForm.video_url.trim() || practicalVideoFile || editingPractical?.video_file || editingPractical?.video_url
+    );
+    if (!hasVideo) {
+      alert(tx(
+        "Video havolasini kiriting yoki video fayl yuklang.",
+        'Введите ссылку на видео или загрузите видеофайл.',
+        'Enter a video link or upload a video file.'
+      ));
+      return;
+    }
     try {
+      const { payload, config } = buildSavePayload(
+        {
+          ...practicalForm,
+          video_url: practicalForm.video_url.trim(),
+          thumbnail_url: practicalForm.thumbnail_url.trim(),
+        },
+        { video_file: practicalVideoFile, thumbnail: practicalThumbFile },
+      );
       if (editingPractical) {
-        await apiClient.patch(`/materials/practical-videos/${editingPractical.id}/`, practicalForm);
+        await apiClient.patch(`/materials/practical-videos/${editingPractical.id}/`, payload, config);
         setEditingPractical(null);
         setShowCreatePracticalModal(false);
+        setPracticalVideoFile(null);
+        setPracticalThumbFile(null);
         loadTabData('practical');
         alert(tx('Amaliy video tahrirlandi!', 'Практическое видео обновлено!', 'Practical video updated!'));
         return;
       }
-      await apiClient.post('/materials/practical-videos/', practicalForm);
+      await apiClient.post('/materials/practical-videos/', payload, config);
       setShowCreatePracticalModal(false);
+      setPracticalVideoFile(null);
+      setPracticalThumbFile(null);
       loadTabData('practical');
       alert(tx("Amaliy video darslik qo'shildi!", 'Практическое видео добавлено!', 'Practical video added!'));
     } catch {
@@ -595,6 +677,8 @@ export const AdminDashboardPage: React.FC = () => {
 
   const openPracticalEditor = (video: any) => {
     setEditingPractical(video);
+    setPracticalVideoFile(null);
+    setPracticalThumbFile(null);
     setPracticalForm({
       title_uz: video.title_uz || '',
       description: video.description || '',
@@ -2098,14 +2182,29 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Video Havolasi (YouTube / MP4)</label>
+                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Video Havolasi (YouTube / MP4) — ixtiyoriy</label>
                 <input
                   type="url"
-                  required
                   value={lessonForm.video_url}
                   onChange={(e) => setLessonForm({ ...lessonForm, video_url: e.target.value })}
+                  placeholder="https://www.youtube.com/watch?v=..."
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-purple-500"
                 />
+                <div className="mt-2 p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+                  <label className="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Yoki video fayl yuklang (MP4, WebM)</label>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={(e) => setLessonVideoFile(e.target.files?.[0] || null)}
+                    className="block w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-purple-100 file:px-3 file:py-1.5 file:text-purple-700 file:font-bold"
+                  />
+                  {lessonVideoFile && <p className="mt-1 text-[11px] text-emerald-600 font-semibold">{lessonVideoFile.name}</p>}
+                  {!lessonVideoFile && editingLesson?.video_file && (
+                    <a href={editingLesson.video_file} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-purple-600 font-semibold underline">
+                      Mavjud video fayl
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -2130,6 +2229,22 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div>
+                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Muqova rasmi — ixtiyoriy</label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => setLessonCoverFile(e.target.files?.[0] || null)}
+                  className="block w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-purple-100 file:px-3 file:py-1.5 file:text-purple-700 file:font-bold"
+                />
+                {lessonCoverFile && <p className="mt-1 text-[11px] text-emerald-600 font-semibold">{lessonCoverFile.name}</p>}
+                {!lessonCoverFile && editingLesson?.cover_image && (
+                  <a href={editingLesson.cover_image} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-purple-600 font-semibold underline">
+                    Mavjud muqova
+                  </a>
+                )}
+              </div>
+
+              <div>
                 <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Qisqacha tavsif</label>
                 <textarea
                   rows={3}
@@ -2143,7 +2258,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <button type="submit" className="flex-1 py-2.5 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-xl shadow">
                   {editingLesson ? 'Saqlash' : 'Darslikni saqlash'}
                 </button>
-                <button type="button" onClick={() => { setEditingLesson(null); setShowCreateLessonModal(false); }} className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl transition">
+                <button type="button" onClick={() => { setEditingLesson(null); setShowCreateLessonModal(false); setLessonVideoFile(null); setLessonCoverFile(null); }} className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl transition">
                   Bekor qilish
                 </button>
               </div>
@@ -2199,7 +2314,7 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Rasm Havolasi (URL)</label>
+                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Rasm Havolasi (URL) — ixtiyoriy</label>
                 <input
                   type="url"
                   placeholder="https://upload.wikimedia.org/...svg.png"
@@ -2207,6 +2322,21 @@ export const AdminDashboardPage: React.FC = () => {
                   onChange={(e) => setSignForm({ ...signForm, image_url: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500"
                 />
+                <div className="mt-2 p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+                  <label className="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Yoki rasm faylini yuklang (PNG, JPG, SVG)</label>
+                  <input
+                    type="file"
+                    accept="image/*,.svg"
+                    onChange={(e) => setSignImageFile(e.target.files?.[0] || null)}
+                    className="block w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-100 file:px-3 file:py-1.5 file:text-emerald-700 file:font-bold"
+                  />
+                  {signImageFile && <p className="mt-1 text-[11px] text-emerald-600 font-semibold">{signImageFile.name}</p>}
+                  {!signImageFile && editingSign?.sign_image && (
+                    <a href={editingSign.sign_image} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-emerald-600 font-semibold underline">
+                      Mavjud rasm
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -2224,7 +2354,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <button type="submit" className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow">
                   {editingSign ? 'Saqlash' : 'Belgini saqlash'}
                 </button>
-                <button type="button" onClick={() => { setEditingSign(null); setShowCreateSignModal(false); }} className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl transition">
+                <button type="button" onClick={() => { setEditingSign(null); setShowCreateSignModal(false); setSignImageFile(null); }} className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl transition">
                   Bekor qilish
                 </button>
               </div>
@@ -2278,24 +2408,54 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Video Havolasi (URL)</label>
+                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Video Havolasi (URL) — ixtiyoriy</label>
                 <input
                   type="url"
-                  required
                   value={practicalForm.video_url}
                   onChange={(e) => setPracticalForm({ ...practicalForm, video_url: e.target.value })}
+                  placeholder="https://www.youtube.com/watch?v=..."
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-amber-500"
                 />
+                <div className="mt-2 p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+                  <label className="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Yoki video fayl yuklang (MP4, WebM)</label>
+                  <input
+                    type="file"
+                    accept="video/*"
+                    onChange={(e) => setPracticalVideoFile(e.target.files?.[0] || null)}
+                    className="block w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-amber-100 file:px-3 file:py-1.5 file:text-amber-700 file:font-bold"
+                  />
+                  {practicalVideoFile && <p className="mt-1 text-[11px] text-emerald-600 font-semibold">{practicalVideoFile.name}</p>}
+                  {!practicalVideoFile && editingPractical?.video_file && (
+                    <a href={editingPractical.video_file} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-amber-600 font-semibold underline">
+                      Mavjud video fayl
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div>
-                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Muqova Rasmi (Thumbnail URL)</label>
+                <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Muqova Rasmi (Thumbnail URL) — ixtiyoriy</label>
                 <input
                   type="url"
                   value={practicalForm.thumbnail_url}
                   onChange={(e) => setPracticalForm({ ...practicalForm, thumbnail_url: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-amber-500"
                 />
+                <div className="mt-2 p-2.5 rounded-xl border border-dashed border-slate-300 dark:border-slate-700">
+                  <label className="block font-semibold mb-1 text-slate-600 dark:text-slate-300">Yoki muqova faylini yuklang</label>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setPracticalThumbFile(e.target.files?.[0] || null)}
+                    className="block w-full text-[11px] text-slate-600 dark:text-slate-300 file:mr-3 file:rounded-lg file:border-0 file:bg-amber-100 file:px-3 file:py-1.5 file:text-amber-700 file:font-bold"
+                  />
+                  {practicalThumbFile && <p className="mt-1 text-[11px] text-emerald-600 font-semibold">{practicalThumbFile.name}</p>}
+                  {!practicalThumbFile && editingPractical?.thumbnail && (
+                    <a href={editingPractical.thumbnail} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-amber-600 font-semibold underline">
+                      Mavjud muqova
+                    </a>
+                  )}
+                </div>
               </div>
 
               <div>
@@ -2312,7 +2472,7 @@ export const AdminDashboardPage: React.FC = () => {
                 <button type="submit" className="flex-1 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-xl shadow">
                   {editingPractical ? 'Saqlash' : 'Videoni saqlash'}
                 </button>
-                <button type="button" onClick={() => { setEditingPractical(null); setShowCreatePracticalModal(false); }} className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl transition">
+                <button type="button" onClick={() => { setEditingPractical(null); setShowCreatePracticalModal(false); setPracticalVideoFile(null); setPracticalThumbFile(null); }} className="px-4 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold rounded-xl transition">
                   Bekor qilish
                 </button>
               </div>

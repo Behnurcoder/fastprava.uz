@@ -52,7 +52,7 @@ class RoadSign(models.Model):
     name_uz = models.CharField(max_length=255)
     name_ru = models.CharField(max_length=255, null=True, blank=True)
     name_en = models.CharField(max_length=255, null=True, blank=True)
-    sign_image = models.ImageField(upload_to='road_signs/', null=True, blank=True)
+    sign_image = models.FileField(upload_to='road_signs/', null=True, blank=True)
     image_url = models.URLField(max_length=500, null=True, blank=True)
     category = models.CharField(max_length=50, choices=SignCategory.choices, default=SignCategory.WARNING)
     purpose_uz = models.TextField(null=True, blank=True)

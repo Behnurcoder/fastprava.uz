@@ -220,12 +220,14 @@ Image ichida:
 
 - `frontend/dist` tayyor holda kiradi — Node/npm build kerak emas.
 - `collectstatic` build vaqtida bajariladi.
-- Bazadagi `backend/db.sqlite3` ning nusxasi `/opt/fastprava/db.seed.sqlite3` ga saqlanadi.
+- Bazadagi `backend/db.sqlite3` ning nusxasi `/opt/fastprava/db.seed.sqlite3` ga saqlanadi
+  (faqat `RESTORE_SEED_DB=1` bo'lganda ishlatiladi).
 - `docker-entrypoint.sh` konteyner ishga tushganda:
   1. yozish mumkin bo'lgan SQLite joyini tanlaydi;
-  2. baza **butunlay bo'sh** bo'lsa (jadvallar yo'q), saqlangan nusxani tiklaydi;
-  3. `migrate`ni 5 martagacha qayta urinib qo'llaydi.
-- Xuddi shu tiklash `wsgi.py` ichida ham bor — panel o'z start command'ini bersa ham ishlaydi.
+  2. **hech qachon** o'chirilgan kontentni o'zi qaytarmaydi — seed faqat
+     `RESTORE_SEED_DB=1` qo'yilganda tiklanadi;
+  3. `migrate`ni 5 martagacha qayta urinib qo'llaydi (bo'sh bazada jadvallarni yaratadi).
+- Xuddi shu mantiq `wsgi.py` ichida ham bor — panel o'z start command'ini bersa ham ishlaydi.
 - `backend/static/management.css` kabi fayllar `.dockerignore` tomonidan kesilmaydi.
 
 Muhim env o'zgaruvchilar (panelda):
@@ -236,18 +238,22 @@ SECRET_KEY=<uzun tasodifiy kalit>
 ALLOWED_HOSTS=*
 # Ixtiyoriy: bazani yoziladigan joyga ko'rsatish (Docker named volume)
 SQLITE_PATH=/app/data/db.sqlite3
+# Demo bazani faqat butunlay yangi o'rnatishda tiklash uchun (odatda 0)
+RESTORE_SEED_DB=0
 ```
 
 > `DEBUG` endi kodda standart `False`. Lokal ishlash uchun `run_servers.bat` /
 > `run_servers.ps1` o'zi `DEBUG=True` qo'yadi.
 
-Agar baza bo'sh bo'lib qolsa va seed nusxa ham topilmasa, superadminni env orqali
-qayta yaratish mumkin:
+Superadminni env orqali (re)yaratish — panelda shell bo'lmasa ham ishlaydi:
 
 ```env
 BOOTSTRAP_SUPERADMIN_USERNAME=superadmin
 BOOTSTRAP_SUPERADMIN_PASSWORD=<kuchli_parol>
 ```
+
+Bu env qo'yilsa, har startda shu foydalanuvchi superadmin sifatida tiklanadi.
+O'chirilgan foydalanuvchilar/darsliklar/belgilar esa qaytmaydi.
 
 Agar panel baza image'ni yuklay olmasa (Docker Hub / mirror timeout), build argument
 bilan boshqa manbadan oling:
@@ -264,7 +270,7 @@ Docker bilan bog'liq xatolar:
 | `failed to pull ... python:3.12-slim` | registry timeout | `--build-arg BASE_IMAGE=mirror.gcr.io/library/python:3.12-slim` yoki `python:3.12-slim` |
 | `required variable SECRET_KEY is missing` | `.env` fayl yo'q | ildiz `docker-compose.yml`ni ishlating yoki env qo'shing |
 | `ImproperlyConfigured: STATICFILES_DIRS` | `backend/static` image'ga tushmagan | `.dockerignore`da faqat `/static` (ildiz) chiqariladi |
-| Login 500: `no such table: accounts_user` | baza bo'sh / migratsiya qo'llanmagan | yangi `docker-entrypoint.sh` + `wsgi.py` o'zi tiklaydi — qayta deploy |
+| Login 500: `no such table: accounts_user` | baza bo'sh / migratsiya qo'llanmagan | `docker-entrypoint.sh` + `wsgi.py` migratsiyani o'zi qo'llaydi — qayta deploy |
 | Panel "unhealthy" deydi | `/health` 404 yoki baza tayyor emas | `/health` `db` holatini ham qaytaradi (200/503) |
 
 

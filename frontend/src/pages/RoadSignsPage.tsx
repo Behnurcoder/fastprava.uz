@@ -99,9 +99,9 @@ export const RoadSignsPage: React.FC = () => {
               </span>
 
               <div className="w-20 h-20 flex items-center justify-center p-1">
-                {sign.image_url || sign.sign_image ? (
+                {sign.sign_image || sign.image_url ? (
                   <img
-                    src={sign.image_url || sign.sign_image}
+                    src={sign.sign_image || sign.image_url}
                     alt={sign.name_uz}
                     className="max-h-full max-w-full object-contain group-hover:scale-105 transition"
                   />
@@ -132,7 +132,7 @@ export const RoadSignsPage: React.FC = () => {
             <div className="flex items-center space-x-4 border-b border-slate-100 pb-4">
               <div className="w-20 h-20 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-center p-2 flex-shrink-0">
                 <img
-                  src={activeSign.image_url || activeSign.sign_image}
+                  src={activeSign.sign_image || activeSign.image_url}
                    alt={language === 'ru' ? activeSign.name_ru : language === 'en' ? activeSign.name_en : activeSign.name_uz}
                   className="max-h-full max-w-full object-contain"
                 />

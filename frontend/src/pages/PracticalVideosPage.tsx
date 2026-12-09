@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { Play, Clock, Car, X } from 'lucide-react';
+import { MediaPlayer } from '../components/MediaPlayer';
+import { getImageSource } from '../utils/video';
 
 export const PracticalVideosPage: React.FC = () => {
   const { t, language } = useLanguage();
@@ -44,7 +46,7 @@ export const PracticalVideosPage: React.FC = () => {
                   onClick={() => setActiveVideo(vid)}
                 >
                   <img
-                    src={vid.thumbnail_url || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=600&auto=format&fit=crop&q=80"}
+                    src={getImageSource(vid) || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=600&auto=format&fit=crop&q=80"}
                     alt={language === 'ru' ? vid.title_ru : language === 'en' ? vid.title_en : vid.title_uz}
                     className="w-full h-full object-cover opacity-80 group-hover:opacity-90 transition"
                   />
@@ -107,12 +109,11 @@ export const PracticalVideosPage: React.FC = () => {
 
             <div className="px-6 py-2">
               <div className="aspect-video bg-black rounded-2xl overflow-hidden shadow-inner flex items-center justify-center">
-                <iframe
-                  className="w-full h-full"
-                  src="https://www.youtube.com/embed/dQw4w9WgXcQ"
+                <MediaPlayer
+                  videoFile={activeVideo.video_file}
+                  videoUrl={activeVideo.video_url}
                   title={language === 'ru' ? activeVideo.title_ru : language === 'en' ? activeVideo.title_en : activeVideo.title_uz}
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                  allowFullScreen
+                  unavailableText={t.video_unavailable}
                 />
               </div>
               <p className="text-xs text-slate-600 mt-4 leading-relaxed">

@@ -26,6 +26,13 @@ services:
       # SQLite on a named volume: survives rebuilds and stays writable even
       # when the app directory is mounted read-only by the panel.
       SQLITE_PATH: "/app/data/db.sqlite3"
+      # Seed demo content is NEVER restored automatically - deleted users,
+      # lessons and signs must stay deleted after a redeploy.
+      # Set RESTORE_SEED_DB: "1" only for a brand new install.
+      RESTORE_SEED_DB: "0"
+      # Optional recovery: (re)create this superadmin on every startup.
+      # BOOTSTRAP_SUPERADMIN_USERNAME: "superadmin"
+      # BOOTSTRAP_SUPERADMIN_PASSWORD: "change-me-in-panel"
       # AUTO_MIGRATE: "1"
     volumes:
       - fastprava_data:/app/data
