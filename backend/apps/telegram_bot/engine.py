@@ -96,6 +96,9 @@ class BotEngine:
         self.ensure_env_superadmins()
         try:
             self.bot_info = self.api.get_me()
+            self.settings_obj.bot_username = self.bot_info.get('username') or ''
+            self.settings_obj.last_error = ''
+            self.settings_obj.save(update_fields=['bot_username', 'last_error', 'updated_at'])
             self.log(f"Bot ishga tushdi: @{self.bot_info.get('username', '?')}")
             self.api.set_my_commands([
                 {'command': 'start', 'description': 'Botni ishga tushirish'},
@@ -106,13 +109,17 @@ class BotEngine:
             ])
         except TelegramError as exc:
             self.log(f'Telegram bilan aloqa xatosi: {exc}')
+            self.settings_obj.last_error = str(exc.description or exc)[:500]
+            self.settings_obj.save(update_fields=['last_error', 'updated_at'])
 
         offset = int(self.settings_obj.update_offset or 0)
         while True:
             try:
                 updates = self.api.get_updates(offset=offset, timeout=30)
+                self.record_poll()
             except TelegramError as exc:
                 self.log(f'getUpdates xatosi: {exc}')
+                self.record_poll(str(exc.description or exc))
                 time.sleep(8)
                 continue
 
@@ -335,6 +342,19 @@ class BotEngine:
         self.send(chat_id, 'Noma’lum buyruq.')
 
     # --------------------------------------------------------------- helpers
+    def record_poll(self, error: str | None = None) -> None:
+        """Persist a heartbeat so the panel can show whether polling runs."""
+        self.settings_obj.last_poll_at = timezone.now()
+        fields = ['last_poll_at', 'last_error']
+        if error:
+            self.settings_obj.last_error = error[:500]
+        else:
+            self.settings_obj.last_error = ''
+        if self.bot_info and self.bot_info.get('username'):
+            self.settings_obj.bot_username = self.bot_info['username']
+            fields.append('bot_username')
+        self.settings_obj.save(update_fields=fields)
+
     BUTTON_CIRCLES = {
         'green': '🟢',
         'blue': '🔵',

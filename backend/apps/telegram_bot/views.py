@@ -79,6 +79,31 @@ class SiteNotificationListView(views.APIView):
         ])
 
 
+class TelegramHealthView(views.APIView):
+    """Public liveness probe for the long-polling bot process.
+
+    Exposes no secrets: only whether a token is configured and when the bot last
+    talked to Telegram. Handy when the hosting panel has no terminal.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        settings_obj = TelegramSettings.load()
+        now = timezone.now()
+        online = bool(
+            settings_obj.last_poll_at
+            and (now - settings_obj.last_poll_at).total_seconds() < 120
+        )
+        return Response({
+            'configured': bool(_api().configured),
+            'online': online,
+            'bot_username': settings_obj.bot_username,
+            'last_poll_at': settings_obj.last_poll_at,
+            'has_error': bool(settings_obj.last_error),
+        })
+
+
 class TelegramStatusView(views.APIView):
     permission_classes = [IsSuperAdmin]
 
@@ -110,7 +135,13 @@ class TelegramStatusView(views.APIView):
 
         return Response({
             'configured': api.configured,
-            'bot_username': bot_username,
+            'online': bool(
+                settings_obj.last_poll_at
+                and (timezone.now() - settings_obj.last_poll_at).total_seconds() < 120
+            ),
+            'last_poll_at': settings_obj.last_poll_at,
+            'last_error': settings_obj.last_error,
+            'bot_username': bot_username or settings_obj.bot_username,
             'bot_name': bot_name,
             'maintenance': maintenance_status(),
             'channel': {

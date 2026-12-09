@@ -7,6 +7,7 @@ from .views import (
     TelegramButtonStyleView,
     TelegramChannelsView,
     TelegramEmojiView,
+    TelegramHealthView,
     TelegramMaintenanceView,
     TelegramSiteAdminsView,
     TelegramStatusView,
@@ -16,6 +17,7 @@ from .views import (
 
 urlpatterns = [
     path('notifications/', SiteNotificationListView.as_view(), name='site-notifications'),
+    path('health/', TelegramHealthView.as_view(), name='telegram-health'),
     path('status/', TelegramStatusView.as_view(), name='telegram-status'),
     path('maintenance/', TelegramMaintenanceView.as_view(), name='telegram-maintenance'),
     path('broadcast/', TelegramBroadcastView.as_view(), name='telegram-broadcast'),

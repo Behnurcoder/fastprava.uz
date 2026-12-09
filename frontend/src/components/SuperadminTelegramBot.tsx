@@ -7,6 +7,9 @@ import apiClient from '../api/client';
 
 type Status = {
   configured: boolean;
+  online: boolean;
+  last_poll_at?: string | null;
+  last_error?: string;
   bot_username: string;
   bot_name: string;
   maintenance: {
@@ -364,9 +367,13 @@ export const SuperadminTelegramBot: React.FC = () => {
             <div>
               <h3 className="flex items-center gap-2 text-base font-extrabold text-slate-900">
                 Telegram bot
-                {status?.configured ? (
+                {status?.configured && status?.online ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                    <Wifi className="h-3 w-3" /> Ulangan
+                    <Wifi className="h-3 w-3" /> Ishlayapti
+                  </span>
+                ) : status?.configured ? (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
+                    <XCircle className="h-3 w-3" /> To'xtagan
                   </span>
                 ) : (
                   <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">
@@ -397,6 +404,14 @@ export const SuperadminTelegramBot: React.FC = () => {
             </div>
           ))}
         </div>
+
+        {status?.configured && !status?.online && (
+          <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+            Token o'rnatilgan, lekin bot processi ishlamayapti.
+            {status.last_error ? <span className="mt-1 block font-mono text-[11px]">{status.last_error}</span> : null}
+            <span className="mt-1 block">Hosting panelida <b>Deploy / Restart</b> qiling va bot logini tekshiring.</span>
+          </div>
+        )}
 
         {!status?.configured && (
           <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
