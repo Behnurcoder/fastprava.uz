@@ -100,10 +100,12 @@ fi
 
 # ---------------------------------------------------------------------------
 # Telegram bot (long polling) — started once per container, supervised by a
-# tiny restart loop. Disable with RUN_TELEGRAM_BOT=0 or omit the token.
+# tiny restart loop. The bot waits for a token (env or the superadmin panel),
+# so it starts even when the token is added later. Disable with
+# RUN_TELEGRAM_BOT=0.
 # ---------------------------------------------------------------------------
-if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ "${RUN_TELEGRAM_BOT:-1}" != "0" ]; then
-  echo "[fastprava] starting Telegram bot (long polling)"
+if [ "${RUN_TELEGRAM_BOT:-1}" != "0" ]; then
+  echo "[fastprava] starting Telegram bot worker (long polling)"
   (
     while true; do
       python manage.py run_telegram_bot || true
