@@ -19,6 +19,8 @@ type Status = {
   };
   channel: { id: string; title: string; url: string };
   required_channels: { id: string; title: string; url: string }[];
+  main_channel_ok?: boolean | null;
+  required_count?: number;
   premium_emoji: Record<string, { id: string; fallback: string }>;
   superadmin_ids: number[];
   button_color: string;
@@ -730,6 +732,15 @@ export const SuperadminTelegramBot: React.FC = () => {
         <h3 className="flex items-center gap-2 text-sm font-extrabold text-slate-900">
           <Megaphone className="h-4 w-4 text-orange-600" /> Kanallar
         </h3>
+        <p className="mt-1 text-[11px] text-slate-500">
+          <b>/start</b> bosilganda bot avval {status?.required_count ?? 0} ta kanalga obuna so‘radi —
+          obuna bo‘lmaguncha asosiy menyu ochilmaydi.
+        </p>
+        {status?.main_channel_ok === false && (
+          <div className="mt-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-[11px] font-semibold text-rose-700">
+            ⚠️ Bot xabar kanalida admin emas — obuna tekshiruvi ishlamaydi. Kanal sozlamalarida botni admin qiling.
+          </div>
+        )}
         <div className="mt-3 grid gap-4 lg:grid-cols-2">
           <div className="rounded-xl border border-slate-100 bg-slate-50 p-3">
             <div className={label}>Xabar kanali (e'lonlar shu yerga)</div>

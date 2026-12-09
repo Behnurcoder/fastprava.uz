@@ -226,6 +226,20 @@ class TelegramStatusView(views.APIView):
             except TelegramError:
                 pass
 
+        # Can the bot verify membership of the main channel? Without this the
+        # /start subscription gate cannot work.
+        main_channel_ok = None
+        if settings_obj.channel_id and api.configured and bot_username:
+            try:
+                member = api.get_chat_member(settings_obj.channel_id, api.get_me().get('id'))
+                main_channel_ok = str(member.get('status')) in ('creator', 'administrator', 'member')
+            except TelegramError:
+                main_channel_ok = False
+
+        required_count = len([c for c in (settings_obj.required_channels or []) if isinstance(c, dict) and c.get('id')])
+        if settings_obj.channel_id:
+            required_count += 1
+
         return Response({
             'configured': api.configured,
             'online': bool(
@@ -243,6 +257,8 @@ class TelegramStatusView(views.APIView):
                 'url': settings_obj.channel_url,
             },
             'required_channels': settings_obj.required_channels or [],
+            'main_channel_ok': main_channel_ok,
+            'required_count': required_count,
             'premium_emoji': settings_obj.premium_emoji or {},
             'superadmin_ids': settings_obj.superadmin_ids or [],
             'default_emoji': DEFAULT_EMOJI,

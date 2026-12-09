@@ -274,6 +274,13 @@ class BotEngine:
         if data == 'noop':
             return
         if data == 'menu:main':
+            if user.is_bot_admin():
+                self.send_main_menu(user)
+                return
+            missing = self.missing_channels(user)
+            if missing:
+                self.send_subscription_gate(user, missing)
+                return
             self.send_main_menu(user)
             return
         if data == 'menu:admin':
@@ -477,22 +484,47 @@ class BotEngine:
         return BotUser.objects.filter(Q(is_admin=True) | Q(is_superadmin=True), is_blocked=False)
 
     # ------------------------------------------------------------ subscription
+    def subscription_channels(self) -> list[dict]:
+        """Channels a visitor must join: the required list plus the main channel.
+
+        The main e'lon channel is included too, so pressing /start always asks
+        for a subscription when a channel is configured.
+        """
+        channels: list[dict] = []
+        seen: set[str] = set()
+
+        for item in self.settings_obj.required_channels or []:
+            if isinstance(item, dict) and item.get('id'):
+                key = str(item['id'])
+                if key not in seen:
+                    seen.add(key)
+                    channels.append(item)
+
+        main_id = str(self.settings_obj.channel_id or '')
+        if main_id and main_id not in seen:
+            channels.append({
+                'id': main_id,
+                'title': self.settings_obj.channel_title or 'Kanalimiz',
+                'url': self.settings_obj.channel_url or self._channel_url(main_id),
+            })
+        return channels
+
     def missing_channels(self, user: BotUser) -> list[dict]:
-        channels = self.settings_obj.required_channels or []
-        if not isinstance(channels, list):
+        channels = self.subscription_channels()
+        if not channels:
             return []
         missing = []
         bot_id = (self.bot_info or {}).get('id')
         for channel in channels:
-            if not isinstance(channel, dict) or not channel.get('id'):
-                continue
             try:
                 member = self.api.get_chat_member(channel['id'], user.telegram_id)
                 status = str(member.get('status') or '')
                 if not _is_member_status(status, member.get('is_member')):
                     missing.append(channel)
-            except TelegramError:
-                # Never lock users out when Telegram cannot answer the check.
+            except TelegramError as exc:
+                # Never lock users out when Telegram cannot answer the check,
+                # but make the failure visible in the logs/panel.
+                self.log(f"Obuna tekshiruvi ishlamadi ({channel.get('id')}): {exc}")
                 continue
             if bot_id:
                 try:
@@ -649,6 +681,11 @@ class BotEngine:
                     "Endi /admin orqali panelni oching.\n"
                     "Xavfsizlik uchun TELEGRAM_SUPERADMIN_IDS env’ini ham qo‘yib qo‘ying.",
                 )
+
+        if user.is_bot_admin():
+            # Admins manage the bot and must not be blocked by the gate.
+            self.send_main_menu(user, note='🏠 Asosiy menyu')
+            return
 
         missing = self.missing_channels(user)
         if missing:
@@ -1099,21 +1136,33 @@ class BotEngine:
             chat_id,
             "📣 <b>Xabar kanalini ulash</b>\n\n"
             "Kanal username’ini (@kanal) yoki ID sini (-100...) yuboring.\n"
-            "Bot kanalda admin bo‘lishi shart.",
+            "Yopiq kanal uchun: <code>@kanal https://t.me/+invite</code>\n\n"
+            "Bot kanalda admin bo‘lishi shart.\n"
+            "Ulangan kanal /start da obuna talab qilinadi.",
             _inline([[{'text': CANCEL_TEXT, 'callback_data': 'menu:admin'}]]),
         )
 
     def handle_set_channel(self, user: BotUser, text: str) -> None:
         self.reset_state(user)
-        chat = self._verified_channel(text, user.telegram_id)
+        parts = text.split()
+        chat_id = parts[0] if parts else ''
+        invite_url = parts[1] if len(parts) > 1 else ''
+        chat = self._verified_channel(chat_id, user.telegram_id, invite_url)
         if not chat:
             return
         self.settings_obj.channel_id = str(chat.get('id'))
         self.settings_obj.channel_title = chat.get('title') or ''
         username = chat.get('username') or ''
-        self.settings_obj.channel_url = f'https://t.me/{username}' if username else (chat.get('invite_link') or '')
+        self.settings_obj.channel_url = (
+            f'https://t.me/{username}' if username else (chat.get('invite_link') or invite_url)
+        )
         self.settings_obj.save(update_fields=['channel_id', 'channel_title', 'channel_url', 'updated_at'])
-        self.send(user.telegram_id, f"✅ Kanal ulandi: <b>{h(chat.get('title') or chat.get('id'))}</b>")
+        self.send(
+            user.telegram_id,
+            f"✅ Kanal ulandi: <b>{h(chat.get('title') or chat.get('id'))}</b>\n"
+            "Endi botga /start yuborgan har bir foydalanuvchi avval shu kanalga "
+            "obuna bo‘lishi so‘raladi.",
+        )
 
     def begin_add_required_channel(self, user: BotUser, chat_id: int) -> None:
         self.set_state(user, 'add_required_channel')
