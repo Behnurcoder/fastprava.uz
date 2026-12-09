@@ -15,7 +15,13 @@ def android_apk_enabled():
     translations = site_settings.translations_json if site_settings and isinstance(site_settings.translations_json, dict) else {}
     return bool(translations.get('android_apk_enabled', True))
 
+
+def health_check(request):
+    """Lightweight liveness probe used by Docker/hosting panels."""
+    return JsonResponse({'status': 'ok', 'service': 'fastprava'})
+
 urlpatterns = [
+    path('health', health_check, name='health'),
     path('django-admin/', admin.site.urls),
 
     # Server-rendered Django management panels

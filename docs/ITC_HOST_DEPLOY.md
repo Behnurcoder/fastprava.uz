@@ -201,3 +201,50 @@ Yangi reliz chiqarishda faqat bitta joyni o'zgartiring:
 2. `npm run build` — build `dist/version.json` ni avtomatik yozadi.
 3. Deploy + restart. Eski ilovada "Yangi versiya mavjud!" banner chiqadi:
    brauzer/PWA foydalanuvchisi "Hozir yangilash"ni bosadi, APK foydalanuvchisi yangi APK'ni yuklab oladi.
+
+---
+
+## 10. Docker bilan joylashtirish (hosting panel)
+
+Panel Docker image'ni o'zi qursa, quyidagi sozlamalar ishlatiladi:
+
+| Sozlama | Qiymat |
+|---|---|
+| Build context | Repo ildizi (`.`) |
+| Dockerfile | `Dockerfile` (ildizda) yoki `deployment/Dockerfile.backend` |
+| Compose fayl | `docker-compose.yml` (ildizda, bitta konteyner) |
+| Port | `8000` |
+| Health check | `GET /health` → `200 {"status":"ok"}` |
+
+Image ichida:
+
+- `frontend/dist` tayyor holda kiradi — Node/npm build kerak emas.
+- `collectstatic` build vaqtida bajariladi.
+- Migratsiyalar konteyner ishga tushganda avtomatik qo'llanadi.
+- `backend/static/management.css` kabi fayllar `.dockerignore` tomonidan kesilmaydi.
+
+Muhim env o'zgaruvchilar (panelda):
+
+```env
+DEBUG=False
+SECRET_KEY=<uzun tasodifiy kalit>
+ALLOWED_HOSTS=*
+```
+
+Agar panel baza image'ni yuklay olmasa (Docker Hub / mirror timeout), build argument
+bilan boshqa manbadan oling:
+
+```bash
+docker build --build-arg BASE_IMAGE=python:3.12-slim -t fastprava .
+```
+
+Docker bilan bog'liq xatolar:
+
+| Xato | Sabab | Yechim |
+|---|---|---|
+| `failed to compute cache key: requirements.txt not found` | build context noto'g'ri (masalan `deployment/`) | context = repo ildizi |
+| `failed to pull ... python:3.12-slim` | registry timeout | `--build-arg BASE_IMAGE=mirror.gcr.io/library/python:3.12-slim` yoki `python:3.12-slim` |
+| `required variable SECRET_KEY is missing` | `.env` fayl yo'q | ildiz `docker-compose.yml`ni ishlating yoki env qo'shing |
+| `ImproperlyConfigured: STATICFILES_DIRS` | `backend/static` image'ga tushmagan | `.dockerignore`da faqat `/static` (ildiz) chiqariladi |
+| Panel "unhealthy" deydi | `/health` 404 | yangi kodda `/health` endpoint bor — qayta deploy |
+

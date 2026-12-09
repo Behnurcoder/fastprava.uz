@@ -1,13 +1,32 @@
 .git
 .github
+.gitattributes
+
+# Local env / secrets (never ship these)
+.env
+.env.*
+backend/.secret_key
+
+# Local Python environments and tooling
+venv
+.venv
+.gradle-user
+.android
+fastprava-app
+**/__pycache__
+**/*.pyc
+
+# Frontend: only the prebuilt dist/ is needed inside the image
 frontend/node_modules
 frontend/android
 frontend/src
-**/__pycache__
-*.pyc
-media
-static
-.env
-backend/.secret_key
+frontend/public
+
+# Generated at build/runtime, never copied from the host
+/static
+/media
+
+# Docs and alternate deployment files are not needed in the image
 *.md
 docs
+deployment

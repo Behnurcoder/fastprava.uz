@@ -1,0 +1,7 @@
+# Keep build files LF even on Windows checkouts, otherwise Docker can fail
+# with "unknown instruction" / broken line continuations.
+Dockerfile text eol=lf
+deployment/Dockerfile.backend text eol=lf
+*.sh text eol=lf
+docker-compose.yml text eol=lf
+deployment/docker-compose.yml text eol=lf

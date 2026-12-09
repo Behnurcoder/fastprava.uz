@@ -1,5 +1,8 @@
-version: '3.8'
-
+# Self-hosted stack (PostgreSQL + Redis + Celery + nginx).
+# For a single container on hosting panels use the repo-root docker-compose.yml.
+#
+# Every variable has a safe default so `docker compose up -d --build` works
+# even when no .env file was created; override them in production.
 services:
   db:
     image: postgres:16-alpine
@@ -8,7 +11,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-fastprava_db}
       POSTGRES_USER: ${POSTGRES_USER:-fastprava_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fastprava_change_me}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
@@ -35,8 +38,8 @@ services:
       - ../frontend/dist:/frontend/dist:ro
     environment:
       - DEBUG=False
-      - SECRET_KEY=${SECRET_KEY:?required}
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-fastprava_user}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-fastprava_db}
+      - SECRET_KEY=${SECRET_KEY:-fastprava_change_me_secret}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-fastprava_user}:${POSTGRES_PASSWORD:-fastprava_change_me}@db:5432/${POSTGRES_DB:-fastprava_db}
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       - db
@@ -54,7 +57,7 @@ services:
     volumes:
       - ../backend:/app
     environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-fastprava_user}:${POSTGRES_PASSWORD:?required}@db:5432/${POSTGRES_DB:-fastprava_db}
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-fastprava_user}:${POSTGRES_PASSWORD:-fastprava_change_me}@db:5432/${POSTGRES_DB:-fastprava_db}
       - REDIS_URL=redis://redis:6379/0
     depends_on:
       - backend
