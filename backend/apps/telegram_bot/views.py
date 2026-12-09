@@ -89,16 +89,46 @@ class TelegramTokenView(views.APIView):
         return Response({
             'configured': bool(_api().configured),
             'bot_username': settings_obj.bot_username,
+            'superadmin_ids': settings_obj.superadmin_ids or [],
         })
 
     def post(self, request):
-        token = str((request.data or {}).get('token') or '').strip()
+        data = request.data or {}
         settings_obj = TelegramSettings.load()
+        fields: list[str] = []
+
+        if 'superadmin_ids' in data:
+            raw = data.get('superadmin_ids')
+            if isinstance(raw, str):
+                raw = raw.replace(';', ',').split(',')
+            ids: list[int] = []
+            for item in raw or []:
+                try:
+                    ids.append(int(str(item).strip()))
+                except (TypeError, ValueError):
+                    continue
+            settings_obj.superadmin_ids = ids
+            fields.append('superadmin_ids')
+
+        if 'token' not in data:
+            settings_obj.save(update_fields=fields or ['updated_at'])
+            return Response({
+                'configured': bool(_api().configured),
+                'bot_username': settings_obj.bot_username,
+                'superadmin_ids': settings_obj.superadmin_ids or [],
+            })
+
+        token = str(data.get('token') or '').strip()
         settings_obj.bot_token = token
-        settings_obj.save(update_fields=['bot_token', 'updated_at'])
+        fields.append('bot_token')
+        settings_obj.save(update_fields=fields)
 
         if not token:
-            return Response({'configured': False, 'bot_username': settings_obj.bot_username})
+            return Response({
+                'configured': False,
+                'bot_username': settings_obj.bot_username,
+                'superadmin_ids': settings_obj.superadmin_ids or [],
+            })
 
         try:
             info = TelegramAPI(token=token).get_me()
@@ -113,7 +143,11 @@ class TelegramTokenView(views.APIView):
                  'code': 'telegram_error'},
                 status=status.HTTP_400_BAD_REQUEST,
             )
-        return Response({'configured': True, 'bot_username': settings_obj.bot_username})
+        return Response({
+            'configured': True,
+            'bot_username': settings_obj.bot_username,
+            'superadmin_ids': settings_obj.superadmin_ids or [],
+        })
 
 
 class TelegramHealthView(views.APIView):
@@ -188,6 +222,7 @@ class TelegramStatusView(views.APIView):
             },
             'required_channels': settings_obj.required_channels or [],
             'premium_emoji': settings_obj.premium_emoji or {},
+            'superadmin_ids': settings_obj.superadmin_ids or [],
             'default_emoji': DEFAULT_EMOJI,
             'button_color': settings_obj.button_color,
             'stats': {

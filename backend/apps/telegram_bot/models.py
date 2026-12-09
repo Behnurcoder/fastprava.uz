@@ -18,6 +18,9 @@ class TelegramSettings(models.Model):
     # pass environment variables still work. Read from the panel only; never
     # expose it through the API.
     bot_token = models.CharField(max_length=255, blank=True, default='')
+    # Telegram IDs allowed to be bot superadmins. When set, nobody else can
+    # claim the superadmin role on /start.
+    superadmin_ids = models.JSONField(default=list, blank=True)
     # Runtime diagnostics used by the panel and the public /health endpoint.
     bot_username = models.CharField(max_length=255, blank=True, default='')
     last_poll_at = models.DateTimeField(null=True, blank=True)

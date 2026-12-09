@@ -75,8 +75,23 @@ class BotEngine:
     def log(self, message: str) -> None:
         print(f'[telegram] {message}', flush=True)
 
+    def allowed_superadmin_ids(self) -> set[int]:
+        """Telegram IDs that may claim the bot superadmin role."""
+        ids: set[int] = set()
+        for value in getattr(settings, 'TELEGRAM_SUPERADMIN_IDS', []):
+            try:
+                ids.add(int(value))
+            except (TypeError, ValueError):
+                continue
+        for value in self.settings_obj.superadmin_ids or []:
+            try:
+                ids.add(int(value))
+            except (TypeError, ValueError):
+                continue
+        return ids
+
     def ensure_env_superadmins(self) -> None:
-        for telegram_id in getattr(settings, 'TELEGRAM_SUPERADMIN_IDS', []):
+        for telegram_id in self.allowed_superadmin_ids():
             try:
                 user, _ = BotUser.objects.get_or_create(
                     telegram_id=int(telegram_id),
@@ -591,7 +606,21 @@ class BotEngine:
     # ------------------------------------------------------------- first run
     def on_start(self, user: BotUser, payload: str) -> None:
         self.ensure_env_superadmins()
-        if not BotUser.objects.filter(is_superadmin=True).exists():
+        allowed = self.allowed_superadmin_ids()
+
+        if allowed:
+            # Only pre-approved Telegram IDs can be superadmins; nobody else
+            # can claim the role by messaging the bot first.
+            if user.telegram_id in allowed and not user.is_superadmin:
+                user.is_admin = True
+                user.is_superadmin = True
+                user.save(update_fields=['is_admin', 'is_superadmin'])
+                self.send(
+                    user.telegram_id,
+                    "👑 <b>Siz bot superadmini bo‘ldingiz!</b>\n\n"
+                    "Endi /admin buyrug‘i orqali panelni oching.",
+                )
+        elif not BotUser.objects.filter(is_superadmin=True).exists():
             if SETUP_CODE:
                 if payload and payload == SETUP_CODE:
                     user.is_admin = True

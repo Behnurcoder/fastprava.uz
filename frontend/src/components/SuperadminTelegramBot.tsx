@@ -20,6 +20,7 @@ type Status = {
   channel: { id: string; title: string; url: string };
   required_channels: { id: string; title: string; url: string }[];
   premium_emoji: Record<string, { id: string; fallback: string }>;
+  superadmin_ids: number[];
   button_color: string;
   stats: {
     bot_users: number;
@@ -100,6 +101,7 @@ export const SuperadminTelegramBot: React.FC = () => {
   const [newSiteAdmin, setNewSiteAdmin] = useState('');
 
   const [tokenInput, setTokenInput] = useState('');
+  const [superadminIdsInput, setSuperadminIdsInput] = useState('');
   const [savingToken, setSavingToken] = useState(false);
 
   const [mainChannel, setMainChannel] = useState('');
@@ -234,12 +236,15 @@ export const SuperadminTelegramBot: React.FC = () => {
   const saveToken = async () => {
     setSavingToken(true);
     try {
-      const { data } = await apiClient.post('/telegram/token/', { token: tokenInput.trim() });
+      const payload: Record<string, unknown> = { superadmin_ids: superadminIdsInput };
+      if (tokenInput.trim()) payload.token = tokenInput.trim();
+      const { data } = await apiClient.post('/telegram/token/', payload);
       setTokenInput('');
+      setSuperadminIdsInput((data.superadmin_ids || []).join(', '));
       await loadStatus();
-      flash(`Token saqlandi${data.bot_username ? `: @${data.bot_username}` : ''}.`);
+      flash(`Saqlandi${data.bot_username ? `: @${data.bot_username}` : ''}.`);
     } catch (err: any) {
-      setError(err?.response?.data?.detail || 'Token saqlanmadi.');
+      setError(err?.response?.data?.detail || 'Saqlanmadi.');
     } finally {
       setSavingToken(false);
     }
@@ -470,15 +475,37 @@ export const SuperadminTelegramBot: React.FC = () => {
             {status?.configured ? 'Saqlangan' : 'Bo\'sh'}
           </span>
         </div>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <input
-            type="password"
-            className={`${input} sm:max-w-xs`}
-            placeholder="123456789:AAH..."
-            value={tokenInput}
-            onChange={(event) => setTokenInput(event.target.value)}
-          />
-          <button className={primaryBtn} disabled={savingToken || !tokenInput.trim()} onClick={() => void saveToken()}>
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <div>
+            <div className={label}>Bot tokeni (@BotFather)</div>
+            <input
+              type="password"
+              className={`${input} mt-1`}
+              placeholder="123456789:AAH..."
+              value={tokenInput}
+              onChange={(event) => setTokenInput(event.target.value)}
+            />
+          </div>
+          <div>
+            <div className={label}>Superadmin Telegram ID</div>
+            <input
+              className={`${input} mt-1`}
+              placeholder="123456789 (ixtiyoriy, lekin tavsiya)"
+              value={superadminIdsInput}
+              onChange={(event) => setSuperadminIdsInput(event.target.value)}
+            />
+          </div>
+        </div>
+        <p className="mt-1.5 text-[11px] text-slate-400">
+          ID ni @userinfobot dan oling. ID qo‘yilsa, faqat shu raqam bot superadmini bo‘la oladi —
+          botni birinchi kim ochsa ham, kimdir boshqa superadmin bo‘lib qolmaydi.
+        </p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <button
+            className={primaryBtn}
+            disabled={savingToken || (!tokenInput.trim() && !superadminIdsInput.trim())}
+            onClick={() => void saveToken()}
+          >
             {savingToken ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Send className="h-3.5 w-3.5" />} Saqlash
           </button>
           {status?.configured && (
@@ -486,6 +513,11 @@ export const SuperadminTelegramBot: React.FC = () => {
               <Trash2 className="h-3.5 w-3.5" /> Tokenni o'chirish
             </button>
           )}
+          {(status?.superadmin_ids || []).map((id) => (
+            <span key={id} className="rounded-full bg-amber-100 px-2.5 py-1 text-[11px] font-bold text-amber-700">
+              👑 {id}
+            </span>
+          ))}
         </div>
       </div>
 
