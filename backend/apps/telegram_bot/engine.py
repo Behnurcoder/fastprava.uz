@@ -15,7 +15,7 @@ from django.utils import timezone
 from apps.accounts.models import AdminPermission, User, UserRole
 from apps.settings_monitoring.models import SiteSettings
 
-from .api import TelegramAPI, TelegramError
+from .api import TelegramAPI, TelegramError, default_token
 from .emoji import (
     DEFAULT_EMOJI,
     content_type,
@@ -88,32 +88,50 @@ class BotEngine:
             except (TypeError, ValueError):
                 continue
 
+    def refresh_token(self) -> bool:
+        """Re-read the token from env/database inside the running process.
+
+        The token may be pasted into the superadmin panel after the container
+        started, so polling must pick it up without a restart.
+        """
+        token = default_token()
+        if not token:
+            return False
+        self.api.token = token
+        return True
+
     def run_forever(self) -> None:
         if not self.api.configured:
-            self.log('TELEGRAM_BOT_TOKEN sozlanmagan — bot ishga tushmadi.')
-            return
+            self.log('TELEGRAM_BOT_TOKEN yo‘q — token qo‘yilgacha kutamiz.')
 
         self.ensure_env_superadmins()
-        try:
-            self.bot_info = self.api.get_me()
-            self.settings_obj.bot_username = self.bot_info.get('username') or ''
-            self.settings_obj.last_error = ''
-            self.settings_obj.save(update_fields=['bot_username', 'last_error', 'updated_at'])
-            self.log(f"Bot ishga tushdi: @{self.bot_info.get('username', '?')}")
-            self.api.set_my_commands([
-                {'command': 'start', 'description': 'Botni ishga tushirish'},
-                {'command': 'admin', 'description': 'Superadmin panel'},
-                {'command': 'id', 'description': 'Telegram ID ni ko‘rsatish'},
-                {'command': 'help', 'description': 'Yordam'},
-                {'command': 'cancel', 'description': 'Amalni bekor qilish'},
-            ])
-        except TelegramError as exc:
-            self.log(f'Telegram bilan aloqa xatosi: {exc}')
-            self.settings_obj.last_error = str(exc.description or exc)[:500]
-            self.settings_obj.save(update_fields=['last_error', 'updated_at'])
-
         offset = int(self.settings_obj.update_offset or 0)
+
         while True:
+            if not self.refresh_token():
+                time.sleep(10)
+                continue
+
+            if self.bot_info is None:
+                try:
+                    self.bot_info = self.api.get_me()
+                    self.settings_obj.bot_username = self.bot_info.get('username') or ''
+                    self.settings_obj.last_error = ''
+                    self.settings_obj.save(update_fields=['bot_username', 'last_error', 'updated_at'])
+                    self.log(f"Bot ishga tushdi: @{self.bot_info.get('username', '?')}")
+                    self.api.set_my_commands([
+                        {'command': 'start', 'description': 'Botni ishga tushirish'},
+                        {'command': 'admin', 'description': 'Superadmin panel'},
+                        {'command': 'id', 'description': 'Telegram ID ni ko‘rsatish'},
+                        {'command': 'help', 'description': 'Yordam'},
+                        {'command': 'cancel', 'description': 'Amalni bekor qilish'},
+                    ])
+                except TelegramError as exc:
+                    self.log(f'Telegram bilan aloqa xatosi: {exc}')
+                    self.record_poll(str(exc.description or exc))
+                    time.sleep(10)
+                    continue
+
             try:
                 updates = self.api.get_updates(offset=offset, timeout=30)
                 self.record_poll()
