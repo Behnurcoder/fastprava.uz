@@ -1,4 +1,5 @@
 from django.db import models
+from django.utils import timezone
 
 class SiteSettings(models.Model):
     site_name = models.CharField(max_length=150, default='FASTPRAVA.UZ')
@@ -45,6 +46,40 @@ class Announcement(models.Model):
 
     def __str__(self):
         return self.title_uz
+
+class SiteNotification(models.Model):
+    """Short-lived site-wide message shown as a toast to every visitor.
+
+    Used by the Telegram bot when maintenance starts/finishes and when a
+    superadmin broadcasts an announcement to the site.
+    """
+
+    KIND_INFO = 'INFO'
+    KIND_MAINTENANCE = 'MAINTENANCE'
+    KIND_RESOLVED = 'RESOLVED'
+    KIND_CHOICES = [
+        (KIND_INFO, "Ma'lumot"),
+        (KIND_MAINTENANCE, 'Texnik ishlar'),
+        (KIND_RESOLVED, 'Texnik ishlar tugadi'),
+    ]
+
+    kind = models.CharField(max_length=20, choices=KIND_CHOICES, default=KIND_INFO)
+    message_uz = models.TextField()
+    message_ru = models.TextField(blank=True, default='')
+    message_en = models.TextField(blank=True, default='')
+    is_active = models.BooleanField(default=True, db_index=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    expires_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def is_live(self):
+        return self.is_active and (self.expires_at is None or self.expires_at > timezone.now())
+
+    def __str__(self):
+        return f'[{self.kind}] {self.message_uz[:60]}'
+
 
 class SystemMonitoring(models.Model):
     timestamp = models.DateTimeField(auto_now_add=True, db_index=True)

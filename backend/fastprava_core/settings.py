@@ -87,6 +87,7 @@ INSTALLED_APPS = [
     'apps.subscriptions',
     'apps.ai_assistant',
     'apps.settings_monitoring',
+    'apps.telegram_bot',
 ]
 
 MIDDLEWARE = [
@@ -226,3 +227,20 @@ CELERY_RESULT_BACKEND = os.getenv('REDIS_URL', 'redis://localhost:6379/0')
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
+
+# ---------------------------------------------------------------------------
+# Telegram bot
+# ---------------------------------------------------------------------------
+# Token is read from the hosting panel environment only; never hardcode it.
+TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN', '').strip()
+TELEGRAM_SETUP_CODE = os.getenv('TELEGRAM_SETUP_CODE', '').strip()
+TELEGRAM_SUPERADMIN_IDS = [
+    item.strip()
+    for item in os.getenv('TELEGRAM_SUPERADMIN_IDS', '').replace(';', ',').split(',')
+    if item.strip()
+]
+# The entrypoint starts the long-polling bot when this is enabled (default on
+# whenever a token is configured, because the bot needs a single process).
+RUN_TELEGRAM_BOT = os.getenv('RUN_TELEGRAM_BOT', '1').lower() in ('1', 'true', 'yes', 'on')
+
+SITE_PUBLIC_URL = os.getenv('SITE_PUBLIC_URL', 'https://fastprava-uz.itc-host.uz').rstrip('/')

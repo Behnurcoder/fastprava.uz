@@ -287,4 +287,55 @@ Docker bilan bog'liq xatolar:
 | Login 500: `no such table: accounts_user` | baza bo'sh / migratsiya qo'llanmagan | `docker-entrypoint.sh` + `wsgi.py` migratsiyani o'zi qo'llaydi — qayta deploy |
 | Panel "unhealthy" deydi | `/health` 404 yoki baza tayyor emas | `/health` `db` holatini ham qaytaradi (200/503) |
 
+---
+
+## Telegram bot va texnik xizmat rejimi
+
+### 1. Bot yaratish
+
+1. Telegramda **@BotFather** ga o'ting.
+2. `/newbot` → nom va username bering (oxiri `bot` bilan tugashi kerak).
+3. BotFather bergan **token**ni nusxalang.
+4. Botni o'zingizga admin qiling: botda `/start` yuboring (birinchi foydalanuvchi
+   avtomatik superadmin bo'ladi). Xavfsizlik uchun oldindan
+   `TELEGRAM_SETUP_CODE` qo'yib, `/start <kod>` bilan tasdiqlang.
+
+### 2. Env o'zgaruvchilari (hosting panel → Environment)
+
+```env
+TELEGRAM_BOT_TOKEN=123456:ABC...
+TELEGRAM_SETUP_CODE=<ixtiyoriy_maxfiy_kod>
+TELEGRAM_SUPERADMIN_IDS=123456789,987654321
+RUN_TELEGRAM_BOT=1
+SITE_PUBLIC_URL=https://fastprava-uz.itc-host.uz
+```
+
+Saqlang va **Deploy / Restart** qiling. `docker-entrypoint.sh` botni long-polling
+rejimida avtomatik ishga tushiradi va to'xtab qolsa 10 soniyada qayta ko'taradi.
+Loglar: `/tmp/fastprava-telegram-bot.log` (container ichida).
+
+> Long polling ishlatiladi — shu sababli bitta container yetarli. Bir nechta
+> replica qo'yilsa, har biri Telegramdan update olib, xabarlar ikki marta
+> kelishi mumkin. Bunga faqat bitta `web` konteyner ishlatish bilan yo'l qo'yilmaydi.
+
+### 3. Superadmin paneli
+
+Saytda superadmin sifatida kiring → **/superadmin** → **Telegram bot** bo'limi:
+
+- **Texnik xizmat rejimi** — bitta tugma bilan yoqish/o'chirish. Yoqilganda:
+  saytda banner va toast, botdagi barcha foydalanuvchilar hamda kanalga xabar.
+  O'chirilganda "texnik ishlar hal qilindi" xabari yuboriladi.
+- **Xabar yuborish** — saytga (toast), bot foydalanuvchilariga, kanalga yoki hammaga.
+- **Murojaatlar** — foydalanuvchilar yuborgan matn, rasm va videolar Telegram'dagi
+  asl xabar bilan keladi; admin shu yerdan javob yozadi.
+- **Bot adminlari** — Telegram ID bo'yicha qo'shish/olib tashlash.
+- **Sayt adminlari** — username yoki telefon bo'yicha admin qilish/olib tashlash.
+- **Kanallar** — e'lon kanalini ulash va majburiy obuna kanallarini qo'shish.
+- **Premium emoji** — Telegram Premium emoji ID sini saqlash; bot xabarlarida ishlatiladi.
+- **Tugma rangi** — rangli doira emoji tanlanadi (Telegram tugmalarning haqiqiy
+  rangini o'zgartirishga ruxsat bermaydi).
+
+Oddiy foydalanuvchilar botda **/start** orqali menyu, **Adminga yozish** orqali
+murojaat yuboradi. Admin javobi foydalanuvchiga bot orqali qaytadi.
+
 

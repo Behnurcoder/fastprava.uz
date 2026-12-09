@@ -10,6 +10,7 @@ import { Sidebar } from './components/Sidebar';
 import { Footer } from './components/Footer';
 import { PageNavigationLoader } from './components/PageNavigationLoader';
 import { MaintenanceBanner } from './components/MaintenanceBanner';
+import { SiteNotifications } from './components/SiteNotifications';
 import { UpdateChecker } from './components/UpdateChecker';
 import { ArrowLeft } from 'lucide-react';
 
@@ -163,6 +164,7 @@ export const App: React.FC = () => {
           <SiteSettingsProvider>
             <Router>
             <MaintenanceBanner />
+            <SiteNotifications />
             <ScrollToTop />
             <UpdateChecker />
             <PageNavigationLoader />

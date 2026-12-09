@@ -34,6 +34,13 @@ services:
       # BOOTSTRAP_SUPERADMIN_USERNAME: "superadmin"
       # BOOTSTRAP_SUPERADMIN_PASSWORD: "change-me-in-panel"
       # AUTO_MIGRATE: "1"
+      # Telegram bot (long polling). The bot starts automatically when the
+      # token is present. Create the bot with @BotFather and paste the token.
+      TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
+      TELEGRAM_SETUP_CODE: "${TELEGRAM_SETUP_CODE:-}"
+      TELEGRAM_SUPERADMIN_IDS: "${TELEGRAM_SUPERADMIN_IDS:-}"
+      RUN_TELEGRAM_BOT: "${RUN_TELEGRAM_BOT:-1}"
+      SITE_PUBLIC_URL: "${SITE_PUBLIC_URL:-https://fastprava-uz.itc-host.uz}"
     volumes:
       - fastprava_data:/app/data
       - ./media:/media

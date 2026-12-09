@@ -53,6 +53,7 @@ urlpatterns = [
     path('api/subscriptions/', include('apps.subscriptions.urls')),
     path('api/ai/', include('apps.ai_assistant.urls')),
     path('api/system/', include('apps.settings_monitoring.urls')),
+    path('api/telegram/', include('apps.telegram_bot.urls')),
 ]
 
 if settings.DEBUG:

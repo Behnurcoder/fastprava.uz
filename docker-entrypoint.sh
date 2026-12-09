@@ -98,4 +98,19 @@ if [ "$attempt" -gt 5 ]; then
   echo "[fastprava] WARNING: migrations did not apply; API calls may return 500 errors"
 fi
 
+# ---------------------------------------------------------------------------
+# Telegram bot (long polling) — started once per container, supervised by a
+# tiny restart loop. Disable with RUN_TELEGRAM_BOT=0 or omit the token.
+# ---------------------------------------------------------------------------
+if [ -n "${TELEGRAM_BOT_TOKEN:-}" ] && [ "${RUN_TELEGRAM_BOT:-1}" != "0" ]; then
+  echo "[fastprava] starting Telegram bot (long polling)"
+  (
+    while true; do
+      python manage.py run_telegram_bot || true
+      echo "[fastprava] telegram bot stopped; restarting in 10s..."
+      sleep 10
+    done
+  ) >>/tmp/fastprava-telegram-bot.log 2>&1 &
+fi
+
 exec "$@"

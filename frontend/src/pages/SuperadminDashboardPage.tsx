@@ -8,10 +8,11 @@ import { SuperadminFeatureControls } from '../components/SuperadminFeatureContro
 import { SuperadminSupportInbox } from '../components/SuperadminSupportInbox';
 import { SuperadminKnowledgeBase } from '../components/SuperadminKnowledgeBase';
 import { SuperadminTariffsManager } from '../components/SuperadminTariffsManager';
+import { SuperadminTelegramBot } from '../components/SuperadminTelegramBot';
 import {
   Shield, Server, Activity, Users, Settings, FileText, Plus,
   Search, Lock, CheckCircle2, XCircle, AlertTriangle, RefreshCw,
-  Key, Sparkles, Database, Clock, Pencil, Trash2, MessageSquare, Brain, CreditCard
+  Key, Sparkles, Database, Clock, Pencil, Trash2, MessageSquare, Brain, CreditCard, Bot
 } from 'lucide-react';
 
 export const SuperadminDashboardPage: React.FC = () => {
@@ -19,7 +20,7 @@ export const SuperadminDashboardPage: React.FC = () => {
   const { language } = useLanguage();
   const { setSiteSettingsData } = useSiteSettings();
   const tx = (uz: string, ru: string, en: string) => language === 'ru' ? ru : language === 'en' ? en : uz;
-  const [activeTab, setActiveTab] = useState<'monitoring' | 'admins' | 'users' | 'settings' | 'support' | 'knowledge' | 'tariffs' | 'audit'>('monitoring');
+  const [activeTab, setActiveTab] = useState<'monitoring' | 'admins' | 'users' | 'settings' | 'support' | 'knowledge' | 'tariffs' | 'telegram' | 'audit'>('monitoring');
 
   // Stats & Monitoring state
   const [superStats, setSuperStats] = useState<any>(null);
@@ -387,6 +388,7 @@ export const SuperadminDashboardPage: React.FC = () => {
           { id: 'support', label: tx('Foydalanuvchi murojaatlari', 'Обращения пользователей', 'User messages'), icon: MessageSquare },
           { id: 'knowledge', label: tx('AI xotira (Obsidian)', 'Память ИИ (Obsidian)', 'AI memory (Obsidian)'), icon: Brain },
           { id: 'tariffs', label: tx('Tariflar', 'Тарифы', 'Plans'), icon: CreditCard },
+          { id: 'telegram', label: tx('Telegram bot', 'Telegram бот', 'Telegram bot'), icon: Bot },
           { id: 'audit', label: tx('Xavfsizlik Audit Jurnali', 'Журнал аудита безопасности', 'Security audit log'), icon: FileText },
         ].map((tab) => {
           const Icon = tab.icon;
@@ -932,6 +934,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       {activeTab === 'knowledge' && <SuperadminKnowledgeBase />}
 
       {activeTab === 'tariffs' && <SuperadminTariffsManager />}
+      {activeTab === 'telegram' && <SuperadminTelegramBot />}
 
       {/* TAB 5: AUDIT LOG */}
       {activeTab === 'audit' && (
