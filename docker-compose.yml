@@ -2,9 +2,10 @@
 #
 #   docker compose up -d --build
 #
-# The panel can use this file as-is. Django applies migrations on startup and
-# the health endpoint is /health. Set SECRET_KEY in the panel environment for
-# production; otherwise a stable key is generated inside the container.
+# The panel can use this file as-is. Django applies migrations on startup,
+# restores the bundled database when the volume is still empty, and the health
+# endpoint is /health. Set SECRET_KEY in the panel environment for production;
+# otherwise a stable key is generated inside the container.
 services:
   web:
     build:
@@ -22,8 +23,13 @@ services:
       DEBUG: "False"
       ALLOWED_HOSTS: "*"
       CSRF_TRUSTED_ORIGINS: "https://fastprava-uz.itc-host.uz"
+      # SQLite on a named volume: survives rebuilds and stays writable even
+      # when the app directory is mounted read-only by the panel.
+      SQLITE_PATH: "/app/data/db.sqlite3"
       # AUTO_MIGRATE: "1"
     volumes:
-      # Keep the SQLite database and uploaded media across rebuilds.
-      - ./backend/db.sqlite3:/app/db.sqlite3
+      - fastprava_data:/app/data
       - ./media:/media
+
+volumes:
+  fastprava_data:

@@ -26,17 +26,30 @@ RUN pip install --no-cache-dir --retries 5 --timeout 120 -r requirements.txt
 COPY backend /app/
 COPY frontend/dist /frontend/dist
 
+# Keep a pristine copy of the bundled database. The entrypoint restores it when
+# a panel/deploy starts with an empty SQLite file (no tables at all), so the
+# site is immediately usable after a fresh deploy. /opt is outside /app so a
+# panel that bind-mounts /app cannot hide it.
+RUN mkdir -p /opt/fastprava \
+ && cp -f /app/db.sqlite3 /opt/fastprava/db.seed.sqlite3 \
+ && cp -f /app/db.sqlite3 /app/db.seed.sqlite3 \
+ || echo "seed database skipped"
+
 # Collect static assets for the Django panel/admin. A failure here must never
 # break the image build; the app still runs and files can be collected later.
 RUN mkdir -p /static /media \
  && SECRET_KEY=build-only-key python manage.py collectstatic --noinput --clear \
  || echo "collectstatic skipped"
 
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=60s --retries=5 \
   CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)" || exit 1
 
-# Apply pending migrations before the workers start; --preload makes sure the
-# startup hook (auto-migrate/bootstrap) runs once instead of once per worker.
-CMD ["sh", "-c", "python manage.py migrate --noinput || true; exec gunicorn fastprava_core.wsgi:application --bind 0.0.0.0:8000 --workers 4 --preload --timeout 120"]
+# The entrypoint applies migrations (and restores the seed DB if needed) before
+# starting gunicorn; --preload makes the startup hook run once, not per worker.
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
+CMD ["gunicorn", "fastprava_core.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "4", "--preload", "--timeout", "120"]

@@ -7,7 +7,7 @@ Write-Host "==========================================================" -Foregro
 
 # 1. Start Backend in separate window
 Write-Host "[1/2] Django REST API server ishga tushirilmoqda (Port 8000)..." -ForegroundColor Green
-Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd '$ScriptDir\backend'; python manage.py runserver 0.0.0.0:8000"
+Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:DEBUG='True'; cd '$ScriptDir\backend'; python manage.py runserver 0.0.0.0:8000"
 
 # 2. Start Frontend in separate window
 Write-Host "[2/2] React Vite Frontend ishga tushirilmoqda (Port 5173)..." -ForegroundColor Green

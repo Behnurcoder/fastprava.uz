@@ -33,8 +33,8 @@ services:
     command: gunicorn fastprava_core.wsgi:application --bind 0.0.0.0:8000 --workers 4
     volumes:
       - ../backend:/app
-      - ../media:/app/media
-      - ../static:/app/static
+      - ../media:/media
+      - ../static:/static
       - ../frontend/dist:/frontend/dist:ro
     environment:
       - DEBUG=False

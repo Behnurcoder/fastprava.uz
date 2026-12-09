@@ -1,6 +1,7 @@
 # Local environment
 .env
 backend/.secret_key
+backend/db.seed.sqlite3
 
 # Python
 __pycache__/

@@ -3,5 +3,6 @@
 Dockerfile text eol=lf
 deployment/Dockerfile.backend text eol=lf
 *.sh text eol=lf
+docker-entrypoint.sh text eol=lf
 docker-compose.yml text eol=lf
 deployment/docker-compose.yml text eol=lf

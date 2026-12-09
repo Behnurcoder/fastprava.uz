@@ -11,7 +11,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR.parent / '.env')
 load_dotenv(BASE_DIR / '.env')
 
-DEBUG = os.getenv('DEBUG', 'True').lower() in ('true', '1', 'yes')
+DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
 
 # SECRET_KEY faqat environment'dan olinadi; kodda saqlanmaydi.
 SECRET_KEY = os.getenv('SECRET_KEY')
@@ -145,10 +145,13 @@ else:
             }
         }
     else:
+        # SQLITE_PATH lets hosting panels/Docker point the database at a
+        # writable persistent volume. Falls back to backend/db.sqlite3.
+        SQLITE_PATH = os.getenv('SQLITE_PATH', '').strip()
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': BASE_DIR / 'db.sqlite3',
+                'NAME': SQLITE_PATH or (BASE_DIR / 'db.sqlite3'),
             }
         }
 

@@ -220,7 +220,12 @@ Image ichida:
 
 - `frontend/dist` tayyor holda kiradi — Node/npm build kerak emas.
 - `collectstatic` build vaqtida bajariladi.
-- Migratsiyalar konteyner ishga tushganda avtomatik qo'llanadi.
+- Bazadagi `backend/db.sqlite3` ning nusxasi `/opt/fastprava/db.seed.sqlite3` ga saqlanadi.
+- `docker-entrypoint.sh` konteyner ishga tushganda:
+  1. yozish mumkin bo'lgan SQLite joyini tanlaydi;
+  2. baza **butunlay bo'sh** bo'lsa (jadvallar yo'q), saqlangan nusxani tiklaydi;
+  3. `migrate`ni 5 martagacha qayta urinib qo'llaydi.
+- Xuddi shu tiklash `wsgi.py` ichida ham bor — panel o'z start command'ini bersa ham ishlaydi.
 - `backend/static/management.css` kabi fayllar `.dockerignore` tomonidan kesilmaydi.
 
 Muhim env o'zgaruvchilar (panelda):
@@ -229,6 +234,19 @@ Muhim env o'zgaruvchilar (panelda):
 DEBUG=False
 SECRET_KEY=<uzun tasodifiy kalit>
 ALLOWED_HOSTS=*
+# Ixtiyoriy: bazani yoziladigan joyga ko'rsatish (Docker named volume)
+SQLITE_PATH=/app/data/db.sqlite3
+```
+
+> `DEBUG` endi kodda standart `False`. Lokal ishlash uchun `run_servers.bat` /
+> `run_servers.ps1` o'zi `DEBUG=True` qo'yadi.
+
+Agar baza bo'sh bo'lib qolsa va seed nusxa ham topilmasa, superadminni env orqali
+qayta yaratish mumkin:
+
+```env
+BOOTSTRAP_SUPERADMIN_USERNAME=superadmin
+BOOTSTRAP_SUPERADMIN_PASSWORD=<kuchli_parol>
 ```
 
 Agar panel baza image'ni yuklay olmasa (Docker Hub / mirror timeout), build argument
@@ -246,5 +264,7 @@ Docker bilan bog'liq xatolar:
 | `failed to pull ... python:3.12-slim` | registry timeout | `--build-arg BASE_IMAGE=mirror.gcr.io/library/python:3.12-slim` yoki `python:3.12-slim` |
 | `required variable SECRET_KEY is missing` | `.env` fayl yo'q | ildiz `docker-compose.yml`ni ishlating yoki env qo'shing |
 | `ImproperlyConfigured: STATICFILES_DIRS` | `backend/static` image'ga tushmagan | `.dockerignore`da faqat `/static` (ildiz) chiqariladi |
-| Panel "unhealthy" deydi | `/health` 404 | yangi kodda `/health` endpoint bor — qayta deploy |
+| Login 500: `no such table: accounts_user` | baza bo'sh / migratsiya qo'llanmagan | yangi `docker-entrypoint.sh` + `wsgi.py` o'zi tiklaydi — qayta deploy |
+| Panel "unhealthy" deydi | `/health` 404 yoki baza tayyor emas | `/health` `db` holatini ham qaytaradi (200/503) |
+
 

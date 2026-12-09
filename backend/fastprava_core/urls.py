@@ -17,8 +17,22 @@ def android_apk_enabled():
 
 
 def health_check(request):
-    """Lightweight liveness probe used by Docker/hosting panels."""
-    return JsonResponse({'status': 'ok', 'service': 'fastprava'})
+    """Liveness/readiness probe used by Docker and hosting panels."""
+    db_status = 'ok'
+    try:
+        from django.db import connection
+
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT 1 FROM django_migrations LIMIT 1')
+    except Exception:
+        db_status = 'error'
+
+    payload = {
+        'status': 'ok' if db_status == 'ok' else 'degraded',
+        'service': 'fastprava',
+        'db': db_status,
+    }
+    return JsonResponse(payload, status=200 if db_status == 'ok' else 503)
 
 urlpatterns = [
     path('health', health_check, name='health'),

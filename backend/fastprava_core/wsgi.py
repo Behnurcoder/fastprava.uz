@@ -1,45 +1,131 @@
 """
 WSGI config for the FastPrava project.
 
-Besides exposing the WSGI callable, this module supports a one-time
-superadmin password bootstrap for shared hosting panels that provide
-environment variables but no shell/terminal access.
+Besides exposing the WSGI callable, this module keeps production containers
+alive without manual commands:
 
-Set these environment variables in the hosting panel, then restart:
+* ``_prepare_sqlite`` picks a writable SQLite location and, when the current
+  database has no tables at all (a common result of a hosting panel mounting an
+  empty volume), restores the database that was bundled into the image. Without
+  this, every API call - including login - fails with "no such table".
+* ``_auto_migrate`` applies pending migrations on startup.
+* ``_bootstrap_superadmin`` can reset the superadmin password from env vars for
+  panels that provide no shell access.
 
-    BOOTSTRAP_SUPERADMIN_USERNAME=superadmin
-    BOOTSTRAP_SUPERADMIN_PASSWORD=<new strong password>
-
-The password is only taken from the environment and is never stored in
-the source code. Remove the variables after logging in (or leave them if
-you want every restart to enforce the same password).
+Disable migrations with ``AUTO_MIGRATE=0`` if you prefer to run them yourself.
 """
 
 import os
-
-from django.core.wsgi import get_wsgi_application
+import shutil
+import sqlite3
+import time
+from pathlib import Path
 
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'fastprava_core.settings')
+
+from django.conf import settings  # noqa: E402
+
+
+def _writable_dir(path: Path) -> bool:
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        probe = path / '.fp_write_test'
+        probe.write_text('', encoding='utf-8')
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
+
+
+def _has_core_tables(db_path: Path) -> bool:
+    try:
+        with sqlite3.connect(str(db_path)) as connection:
+            row = connection.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='accounts_user'"
+            ).fetchone()
+        return row is not None
+    except Exception:
+        return False
+
+
+def _prepare_sqlite():
+    """Use a writable SQLite file and restore the bundled DB when it is empty."""
+    if os.getenv('DATABASE_URL'):
+        return
+
+    db_name = settings.DATABASES['default'].get('NAME')
+    if not db_name:
+        return
+
+    db_path = Path(str(db_name))
+    if db_path.suffix.lower() not in ('.sqlite3', '.sqlite', '.db'):
+        return
+
+    fallback = Path('/tmp/fastprava') / 'db.sqlite3'
+
+    if not _writable_dir(db_path.parent) or (db_path.exists() and not os.access(db_path, os.W_OK)):
+        if _writable_dir(fallback.parent):
+            print(f'[fastprava] {db_path} is not writable, using {fallback}')
+            settings.DATABASES['default']['NAME'] = str(fallback)
+            db_path = fallback
+
+    # Docker creates a directory when a bind-mounted file is missing; SQLite
+    # cannot open a directory as a database.
+    if db_path.is_dir():
+        try:
+            db_path.rmdir()
+        except OSError:
+            if _writable_dir(fallback.parent):
+                print(f'[fastprava] {db_path} is a directory, using {fallback}')
+                settings.DATABASES['default']['NAME'] = str(fallback)
+                db_path = fallback
+
+    if _has_core_tables(db_path):
+        return
+
+    seed_candidates = [
+        os.getenv('SQLITE_SEED_PATH', '').strip(),
+        '/opt/fastprava/db.seed.sqlite3',
+        '/app/db.seed.sqlite3',
+        str(Path(__file__).resolve().parent.parent / 'db.seed.sqlite3'),
+    ]
+    for candidate in seed_candidates:
+        if not candidate:
+            continue
+        seed = Path(candidate)
+        if not seed.is_file():
+            continue
+        try:
+            if seed.resolve() == db_path.resolve():
+                continue
+            shutil.copyfile(seed, db_path)
+            print(f'[fastprava] restored seed database {seed} -> {db_path}')
+            return
+        except OSError as exc:
+            print(f'[fastprava] could not restore seed database: {exc}')
+
+
+_prepare_sqlite()
+
+from django.core.wsgi import get_wsgi_application  # noqa: E402
 
 application = get_wsgi_application()
 
 
 def _auto_migrate():
-    """Apply pending migrations automatically on startup.
-
-    Shared hosting deploys often only pull + restart; without migrations the
-    new columns/tables are missing and endpoints fail with 500 errors (e.g.
-    AI settings). Running migrate here keeps the database in sync with the
-    code. Disable with AUTO_MIGRATE=0 in the environment.
-    """
+    """Apply pending migrations automatically on startup (with retries)."""
     if os.getenv('AUTO_MIGRATE', '1').strip().lower() in ('0', 'false', 'no'):
         return
-    try:
-        from django.core.management import call_command
 
-        call_command('migrate', interactive=False, verbosity=0)
-    except Exception as exc:  # never break startup
-        print(f'[fastprava] auto-migrate skipped: {exc}')
+    from django.core.management import call_command
+
+    for attempt in range(1, 6):
+        try:
+            call_command('migrate', interactive=False, verbosity=0)
+            return
+        except Exception as exc:  # never break startup
+            print(f'[fastprava] auto-migrate failed (attempt {attempt}/5): {exc}')
+            time.sleep(3)
 
 
 _auto_migrate()
