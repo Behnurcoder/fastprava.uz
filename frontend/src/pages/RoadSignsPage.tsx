@@ -30,13 +30,39 @@ export const RoadSignsPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const filteredSigns = signs.filter((s) => {
-    const matchesCategory = selectedCategory === 'ALL' || s.category === selectedCategory;
-    const signName = language === 'ru' ? (s.name_ru || s.name_uz) : language === 'en' ? (s.name_en || s.name_uz) : s.name_uz;
-    const matchesSearch = signName.toLowerCase().includes(search.toLowerCase()) ||
-                          s.sign_number.toLowerCase().includes(search.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  const compareSignNumbers = (aNum: string, bNum: string) => {
+    const parse = (s: string) =>
+      (s || '')
+        .trim()
+        .replace(/\.$/, '')
+        .split('.')
+        .map((part) => {
+          const match = part.match(/^(\d+)(.*)$/);
+          if (match) return { num: parseInt(match[1], 10), suffix: match[2] || '' };
+          return { num: Number.MAX_SAFE_INTEGER, suffix: part };
+        });
+
+    const pa = parse(aNum);
+    const pb = parse(bNum);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+      const va = pa[i] ?? { num: -1, suffix: '' };
+      const vb = pb[i] ?? { num: -1, suffix: '' };
+      if (va.num !== vb.num) return va.num - vb.num;
+      if (va.suffix !== vb.suffix) return va.suffix.localeCompare(vb.suffix);
+    }
+    return 0;
+  };
+
+  const filteredSigns = signs
+    .filter((s) => {
+      const matchesCategory = selectedCategory === 'ALL' || s.category === selectedCategory;
+      const signName = language === 'ru' ? (s.name_ru || s.name_uz) : language === 'en' ? (s.name_en || s.name_uz) : s.name_uz;
+      const matchesSearch = signName.toLowerCase().includes(search.toLowerCase()) ||
+                            s.sign_number.toLowerCase().includes(search.toLowerCase());
+      return matchesCategory && matchesSearch;
+    })
+    .sort((a, b) => compareSignNumbers(a.sign_number, b.sign_number));
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">

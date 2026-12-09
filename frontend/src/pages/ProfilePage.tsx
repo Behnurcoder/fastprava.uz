@@ -18,6 +18,7 @@ export const ProfilePage: React.FC = () => {
   const { language, setLanguage, t } = useLanguage();
 
   const [formData, setFormData] = useState({
+    username: user?.username || '',
     first_name: user?.first_name || '',
     last_name: user?.last_name || '',
     phone_number: user?.phone_number || '',
@@ -47,7 +48,8 @@ export const ProfilePage: React.FC = () => {
       updateUser(res.data);
       setProfileMsg(t.profile_saved);
     } catch (err: any) {
-      setProfileErr(err.response?.data?.error || t.save_error);
+      const data = err.response?.data;
+      setProfileErr(data?.error || data?.detail || t.save_error);
     }
   };
 
@@ -66,7 +68,9 @@ export const ProfilePage: React.FC = () => {
       setPasswordMsg(res.data.message || t.password_updated);
       setPasswordData({ old_password: '', new_password: '', new_password_confirm: '' });
     } catch (err: any) {
-      setPasswordErr(err.response?.data?.error || t.password_error);
+      const data = err.response?.data;
+      const firstFieldErr = data && typeof data === 'object' ? Object.values(data).flat()[0] : null;
+      setPasswordErr(data?.error || data?.detail || (typeof firstFieldErr === 'string' ? firstFieldErr : null) || t.password_error);
     }
   };
 
@@ -101,6 +105,17 @@ export const ProfilePage: React.FC = () => {
           )}
 
           <form onSubmit={handleUpdateProfile} className="space-y-4 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-700 mb-1">Login (Username)</label>
+              <input
+                type="text"
+                required
+                value={formData.username}
+                onChange={(e) => setFormData({ ...formData, username: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500"
+              />
+            </div>
+
             <div>
               <label className="block font-semibold text-slate-700 mb-1">{t.first_name_label}</label>
               <input

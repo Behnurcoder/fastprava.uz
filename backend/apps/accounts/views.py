@@ -75,12 +75,22 @@ class CurrentUserView(views.APIView):
     def put(self, request):
         user = request.user
         data = request.data
+        if 'username' in data:
+            new_username = (data.get('username') or '').strip()
+            if not new_username:
+                return Response({'error': 'Login bo‘sh bo‘lishi mumkin emas.'}, status=status.HTTP_400_BAD_REQUEST)
+            if new_username != user.username and User.objects.filter(username=new_username).exists():
+                return Response({'error': 'Bu login allaqachon band.'}, status=status.HTTP_400_BAD_REQUEST)
+            user.username = new_username
         user.first_name = data.get('first_name', user.first_name)
         user.last_name = data.get('last_name', user.last_name)
         if 'email' in data:
-            user.email = data['email']
+            user.email = (data.get('email') or '').strip()
         if 'phone_number' in data:
-            user.phone_number = data['phone_number']
+            phone = (data.get('phone_number') or '').strip() or None
+            if phone and User.objects.filter(phone_number=phone).exclude(pk=user.pk).exists():
+                return Response({'error': 'Bu telefon raqami allaqachon band.'}, status=status.HTTP_400_BAD_REQUEST)
+            user.phone_number = phone
         user.save()
 
         profile, _ = UserProfile.objects.get_or_create(user=user)
@@ -320,18 +330,26 @@ class AdminManagementViewSet(viewsets.ModelViewSet):
 
     def create(self, request, *args, **kwargs):
         data = request.data
-        username = data.get('username')
-        password = data.get('password')
+        username = (data.get('username') or '').strip()
+        password = data.get('password') or ''
         if not username or not password:
             return Response({'error': 'Login va parol kiritilishi shart.'}, status=status.HTTP_400_BAD_REQUEST)
+        if len(password) < 6:
+            return Response({'error': 'Parol kamida 6 belgidan iborat bo‘lishi kerak.'}, status=status.HTTP_400_BAD_REQUEST)
+        if User.objects.filter(username=username).exists():
+            return Response({'error': 'Bu login allaqachon mavjud.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        phone_number = (data.get('phone_number') or '').strip() or None
+        if phone_number and User.objects.filter(phone_number=phone_number).exists():
+            return Response({'error': 'Bu telefon raqami allaqachon band.'}, status=status.HTTP_400_BAD_REQUEST)
 
         admin_user = User.objects.create_user(
             username=username,
             password=password,
-            email=data.get('email', ''),
-            phone_number=data.get('phone_number'),
-            first_name=data.get('first_name', ''),
-            last_name=data.get('last_name', ''),
+            email=(data.get('email') or '').strip(),
+            phone_number=phone_number,
+            first_name=(data.get('first_name') or '').strip(),
+            last_name=(data.get('last_name') or '').strip(),
             role=UserRole.ADMIN,
             is_staff=True
         )
@@ -369,8 +387,12 @@ class AdminManagementViewSet(viewsets.ModelViewSet):
         data = request.data
         if 'first_name' in data: admin_user.first_name = data['first_name']
         if 'last_name' in data: admin_user.last_name = data['last_name']
-        if 'email' in data: admin_user.email = data['email']
-        if 'phone_number' in data: admin_user.phone_number = data['phone_number']
+        if 'email' in data: admin_user.email = (data['email'] or '').strip()
+        if 'phone_number' in data:
+            phone = (data['phone_number'] or '').strip() or None
+            if phone and User.objects.filter(phone_number=phone).exclude(pk=admin_user.pk).exists():
+                return Response({'error': 'Bu telefon raqami allaqachon band.'}, status=status.HTTP_400_BAD_REQUEST)
+            admin_user.phone_number = phone
         if 'password' in data and data['password']:
             if len(data['password']) < 6:
                 return Response(
