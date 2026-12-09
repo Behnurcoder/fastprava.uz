@@ -176,8 +176,8 @@ export const SuperadminTelegramBot: React.FC = () => {
       });
       const delivery = data?.delivery;
       flash(
-        `${enabled ? 'Texnik xizmat yoqildi' : 'Texnik xizmat ochirildi'}.` +
-        (delivery?.telegram ? ` Telegram: ${delivery.sent} yuborildi, ${delivery.failed} xato.` : '')
+        `${enabled ? 'Texnik xizmat yoqildi' : 'Texnik xizmat o‘chirildi'}. Sayt o‘zgarmadi — faqat banner va xabarlar.` +
+        (delivery?.telegram ? ' Telegramga xabar yuborishga qo‘yildi.' : '')
       );
       await loadStatus();
     } catch (err: any) {
@@ -195,7 +195,7 @@ export const SuperadminTelegramBot: React.FC = () => {
         target: broadcastTarget,
         text: broadcastText.trim(),
       });
-      flash(`Xabar yuborildi: ${data?.sent ?? 0} ta.${data?.site ? ' Saytda ham korsatiladi.' : ''}`);
+      flash(`Xabar yuborishga qo‘yildi.${data?.site ? ' Saytda ham ko‘rsatiladi.' : ''} Telegram fonda yuboriladi.`);
       setBroadcastText('');
       await loadStatus();
     } catch (err: any) {

@@ -17,42 +17,74 @@ DEBUG = os.getenv('DEBUG', 'False').lower() in ('true', '1', 'yes')
 SECRET_KEY = os.getenv('SECRET_KEY')
 
 
-def _load_or_create_secret_key(path):
+def _load_or_create_secret_key(paths):
     """Return a stable SECRET_KEY persisted on disk when env is missing.
 
     Shared hosting often restarts the app without a SECRET_KEY env var. A new
     random key on every start invalidates JWT tokens and sessions, which shows
     up as "Given token not valid for any token type" after a restart.
-    """
-    try:
-        existing = path.read_text(encoding='utf-8').strip()
-        if existing:
-            return existing
-    except OSError:
-        pass
 
-    generated = secrets.token_urlsafe(64)
-    try:
-        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    except FileExistsError:
-        # Another worker created the file first — use its value.
+    Candidates are checked in order: in Docker the first one is the persistent
+    /app/data volume, so rebuilding the container does not log everyone out.
+    An existing key found in a non-persistent location is copied forward.
+    """
+    found_path = None
+    found_value = None
+    for path in paths:
         try:
             existing = path.read_text(encoding='utf-8').strip()
             if existing:
-                return existing
+                found_path = path
+                found_value = existing
+                break
         except OSError:
             pass
-        return generated
-    except OSError:
-        return generated
 
-    with os.fdopen(fd, 'w', encoding='utf-8') as handle:
-        handle.write(generated)
+    if found_value:
+        # Copy the key into a more persistent candidate (e.g. the data volume)
+        # so future rebuilds keep sessions and JWT tokens valid.
+        for target in paths:
+            if target == found_path:
+                break
+            if not target.parent.exists() or target.exists():
+                continue
+            try:
+                target.write_text(found_value, encoding='utf-8')
+            except OSError:
+                pass
+            break
+        return found_value
+
+    generated = secrets.token_urlsafe(64)
+    for path in paths:
+        if not path.parent.exists():
+            continue
+        try:
+            fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        except FileExistsError:
+            # Another worker created the file first — use its value.
+            try:
+                existing = path.read_text(encoding='utf-8').strip()
+                if existing:
+                    return existing
+            except OSError:
+                pass
+            continue
+        except OSError:
+            continue
+
+        with os.fdopen(fd, 'w', encoding='utf-8') as handle:
+            handle.write(generated)
+        return generated
     return generated
 
 
 if not SECRET_KEY:
-    SECRET_KEY = _load_or_create_secret_key(BASE_DIR / '.secret_key')
+    SECRET_KEY = _load_or_create_secret_key([
+        BASE_DIR.parent / 'data' / '.secret_key',  # Docker persistent volume
+        BASE_DIR / '.secret_key',                  # backend/.secret_key
+        BASE_DIR.parent / '.secret_key',           # repo / container root
+    ])
 
 # Har qanday domendan kirishga ruxsat (hosting uchun).
 ALLOWED_HOSTS = ["*"]

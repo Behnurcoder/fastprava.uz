@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+
 from django.db.models import Count, Q
 from django.utils import timezone
 from rest_framework import status, views
@@ -34,6 +36,26 @@ def _telegram_error(exc: TelegramError) -> Response:
         {'detail': str(exc.description or exc), 'code': 'telegram_error'},
         status=status.HTTP_400_BAD_REQUEST,
     )
+
+
+def _run_in_background(func, *args, **kwargs) -> None:
+    """Send Telegram messages in a background thread.
+
+    Broadcasts can take minutes with many recipients; doing that inside the
+    HTTP request would time out and make the superadmin panel look broken.
+    """
+
+    def runner():
+        try:
+            func(*args, **kwargs)
+        except Exception:
+            pass
+        finally:
+            from django.db import connections
+
+            connections.close_all()
+
+    threading.Thread(target=runner, daemon=True).start()
 
 
 def _thread_payload(thread: BotUser) -> dict:
@@ -243,14 +265,15 @@ class TelegramMaintenanceView(views.APIView):
         notify_telegram = data.get('notify_telegram', True)
         result = apply_maintenance(enabled, actor=request.user.username)
 
-        delivery = {'sent': 0, 'failed': 0, 'telegram': False}
+        delivery = {'sent': 0, 'failed': 0, 'telegram': False, 'queued': False}
         api = _api()
         if notify_telegram and api.configured:
             try:
-                delivery.update(broadcast_text_to_telegram(api, maintenance_broadcast_text(enabled)))
-                delivery['telegram'] = True
+                api.get_me()  # fast token validation before queueing
             except TelegramError as exc:
                 return _telegram_error(exc)
+            _run_in_background(broadcast_text_to_telegram, api, maintenance_broadcast_text(enabled))
+            delivery = {'sent': 0, 'failed': 0, 'telegram': True, 'queued': True}
 
         return Response({
             'enabled': enabled,
@@ -258,6 +281,28 @@ class TelegramMaintenanceView(views.APIView):
             'delivery': delivery,
             'maintenance': maintenance_status(),
         })
+
+
+def _send_broadcast(api: TelegramAPI, target: str, text: str, channel_id: str) -> dict:
+    """Deliver a broadcast to bot users and/or the channel (background)."""
+    sent = failed = 0
+
+    if target in ('bot', 'all'):
+        for recipient in BotUser.objects.filter(is_blocked=False, is_admin=False, is_superadmin=False).iterator():
+            try:
+                api.send_message(recipient.telegram_id, text)
+                sent += 1
+            except TelegramError:
+                failed += 1
+
+    if target in ('channel', 'all') and channel_id:
+        try:
+            api.send_message(channel_id, text)
+            sent += 1
+        except TelegramError:
+            failed += 1
+
+    return {'sent': sent, 'failed': failed}
 
 
 class TelegramBroadcastView(views.APIView):
@@ -272,9 +317,9 @@ class TelegramBroadcastView(views.APIView):
         if not text:
             return Response({'detail': 'Xabar matni bo‘sh.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        sent = failed = 0
         settings_obj = TelegramSettings.load()
         api = _api()
+        queued = False
 
         if target in ('site', 'all'):
             SiteNotification.objects.create(
@@ -283,33 +328,29 @@ class TelegramBroadcastView(views.APIView):
             )
 
         if target in ('bot', 'channel', 'all'):
-            if not api.configured and target in ('bot', 'channel'):
+            if not api.configured:
                 return Response(
-                    {'detail': 'TELEGRAM_BOT_TOKEN sozlanmagan.'},
+                    {'detail': 'Bot tokeni sozlanmagan.'},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            reply_markup = None
-            if target in ('bot', 'all'):
-                for recipient in BotUser.objects.filter(is_blocked=False, is_admin=False, is_superadmin=False).iterator():
-                    try:
-                        api.send_message(recipient.telegram_id, text)
-                        sent += 1
-                    except TelegramError:
-                        failed += 1
-            if target in ('channel', 'all'):
-                if settings_obj.channel_id:
-                    try:
-                        api.send_message(settings_obj.channel_id, text, reply_markup=reply_markup)
-                        sent += 1
-                    except TelegramError:
-                        failed += 1
-                elif target == 'channel':
-                    return Response(
-                        {'detail': 'Xabar kanali ulanmagan.'},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
+            try:
+                api.get_me()  # fast token validation before queueing
+            except TelegramError as exc:
+                return _telegram_error(exc)
+            if target == 'channel' and not settings_obj.channel_id:
+                return Response(
+                    {'detail': 'Xabar kanali ulanmagan.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            _run_in_background(_send_broadcast, api, target, text, settings_obj.channel_id)
+            queued = True
 
-        return Response({'sent': sent, 'failed': failed, 'site': target in ('site', 'all')})
+        return Response({
+            'sent': 0,
+            'failed': 0,
+            'queued': queued,
+            'site': target in ('site', 'all'),
+        })
 
 
 class TelegramSupportThreadsView(views.APIView):
