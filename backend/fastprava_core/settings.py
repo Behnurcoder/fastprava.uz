@@ -179,8 +179,11 @@ else:
         }
     else:
         # SQLITE_PATH lets hosting panels/Docker point the database at a
-        # writable persistent volume. Falls back to backend/db.sqlite3.
+        # writable persistent volume. If /data exists (mounted volume), use
+        # /data/db.sqlite3 automatically; otherwise fall back to backend/db.sqlite3.
         SQLITE_PATH = os.getenv('SQLITE_PATH', '').strip()
+        if not SQLITE_PATH and Path('/data').is_dir():
+            SQLITE_PATH = '/data/db.sqlite3'
         DATABASES = {
             'default': {
                 'ENGINE': 'django.db.backends.sqlite3',
@@ -245,7 +248,13 @@ STATIC_ROOT = BASE_DIR.parent / 'static'
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 MEDIA_URL = '/media/'
-MEDIA_ROOT = BASE_DIR.parent / 'media'
+_env_media_root = os.getenv('MEDIA_ROOT', '').strip()
+if _env_media_root:
+    MEDIA_ROOT = Path(_env_media_root)
+elif Path('/data').is_dir():
+    MEDIA_ROOT = Path('/data/media')
+else:
+    MEDIA_ROOT = BASE_DIR.parent / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 

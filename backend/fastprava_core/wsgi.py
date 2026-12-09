@@ -118,6 +118,29 @@ from django.core.wsgi import get_wsgi_application  # noqa: E402
 application = get_wsgi_application()
 
 
+def _init_persistent_storage():
+    """On first boot with a persistent volume (e.g. /data/db.sqlite3), copy the
+    bundled starter SQLite DB if the target file does not exist yet, and ensure
+    MEDIA_ROOT directory exists."""
+    try:
+        from django.conf import settings
+        import shutil
+
+        os.makedirs(settings.MEDIA_ROOT, exist_ok=True)
+        db_cfg = settings.DATABASES.get('default', {})
+        if db_cfg.get('ENGINE') == 'django.db.backends.sqlite3':
+            target = str(db_cfg.get('NAME', ''))
+            starter = str(settings.BASE_DIR / 'db.sqlite3')
+            if target and target != starter and not os.path.exists(target) and os.path.exists(starter):
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                shutil.copy2(starter, target)
+    except Exception as exc:
+        print(f'[fastprava] persistent storage init skipped: {exc}')
+
+
+_init_persistent_storage()
+
+
 def _auto_migrate():
     """Apply pending migrations automatically on startup (with retries)."""
     if os.getenv('AUTO_MIGRATE', '1').strip().lower() in ('0', 'false', 'no'):
