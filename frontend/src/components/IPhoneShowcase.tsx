@@ -530,33 +530,30 @@ export const IPhoneShowcase: React.FC = () => {
                       }}
                     />
 
-                    {/* polished logo in the glass */}
+                    {/* polished brand emblem in the glass: a steering wheel */}
                     <svg
-                      viewBox="0 0 100 120"
-                      className="absolute left-1/2 top-[56%] h-[66px] w-[55px] -translate-x-1/2 -translate-y-1/2"
+                      viewBox="0 0 100 100"
+                      className="absolute left-1/2 top-[57%] h-[62px] w-[62px] -translate-x-1/2 -translate-y-1/2"
                       aria-hidden="true"
+                      style={{ filter: 'drop-shadow(0 0.5px 0.5px rgba(255,255,255,0.08))' }}
                     >
                       <defs>
                         <linearGradient id={`${uid}-logo`} x1="0" y1="0" x2="1" y2="1">
-                          <stop offset="0" stopColor="#6a6a72" />
-                          <stop offset="0.45" stopColor="#2e2e33" />
-                          <stop offset="0.7" stopColor="#4c4c53" />
+                          <stop offset="0" stopColor="#77777f" />
+                          <stop offset="0.42" stopColor="#2f2f34" />
+                          <stop offset="0.68" stopColor="#56565d" />
                           <stop offset="1" stopColor="#26262a" />
                         </linearGradient>
-                        <mask id={`${uid}-bite`}>
-                          <rect width="100" height="120" fill="white" />
-                          <circle cx="97" cy="58" r="15" fill="black" />
-                        </mask>
                       </defs>
-                      <g fill={`url(#${uid}-logo)`}>
-                        <g mask={`url(#${uid}-bite)`}>
-                          <circle cx="34" cy="62" r="27" />
-                          <circle cx="66" cy="62" r="27" />
-                          <ellipse cx="50" cy="80" rx="38" ry="30" />
-                          <circle cx="38" cy="98" r="15" />
-                          <circle cx="62" cy="98" r="15" />
-                        </g>
-                        <ellipse cx="57" cy="22" rx="8" ry="15" transform="rotate(40 57 22)" />
+                      <g fill={`url(#${uid}-logo)`} fillRule="evenodd">
+                        {/* rim */}
+                        <path d="M50 4a46 46 0 1 1 0 92a46 46 0 1 1 0-92zm0 11a35 35 0 1 0 0 70a35 35 0 1 0 0-70z" />
+                        {/* hub */}
+                        <circle cx="50" cy="52" r="11" />
+                        {/* three spokes */}
+                        <path d="M16 46 L40 47 L42 57 L18 60 Z" />
+                        <path d="M84 46 L60 47 L58 57 L82 60 Z" />
+                        <path d="M45 62 L55 62 L57 86 L43 86 Z" />
                       </g>
                     </svg>
 
