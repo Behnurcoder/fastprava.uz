@@ -84,6 +84,12 @@ PY
   esac
 fi
 
+# PostgreSQL: wait until the database host resolves and accepts connections.
+# Hosting panels often start the app before the database container.
+if [ -n "${DATABASE_URL:-}" ]; then
+  python manage.py wait_for_db --timeout "${DB_WAIT_SECONDS:-90}"     || echo "[fastprava] WARNING: database is not reachable; see the hint above"
+fi
+
 attempt=1
 while [ "$attempt" -le 5 ]; do
   if python manage.py migrate --noinput; then
@@ -123,6 +129,12 @@ if [ "${RUN_TELEGRAM_BOT:-1}" != "0" ]; then
       sleep 10
     done
   ) >>/tmp/fastprava-telegram-bot.log 2>&1 &
+fi
+
+# Migrations were applied above; skip the duplicate check in wsgi.py so
+# gunicorn starts faster (set AUTO_MIGRATE=1 explicitly to keep it).
+if [ "$attempt" -le 5 ]; then
+  export AUTO_MIGRATE="${AUTO_MIGRATE:-0}"
 fi
 
 exec "$@"

@@ -9,3 +9,12 @@ __pycache__/
 
 # Frontend build output is committed on purpose for shared hosting deployments.
 # (frontend/.gitignore still ignores it for local tooling.)
+
+# Local tool state / build caches
+.android/
+.gradle-user/
+.venv/
+venv/
+node_modules/
+/db.sqlite3
+*.log

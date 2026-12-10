@@ -1,4 +1,4 @@
-# Self-hosted stack (PostgreSQL + Redis + Celery + nginx).
+# Self-hosted stack (PostgreSQL + Django + nginx).
 # For a single container on hosting panels use the repo-root docker-compose.yml.
 #
 # Every variable has a safe default so `docker compose up -d --build` works
@@ -17,13 +17,6 @@ services:
     ports:
       - "5432:5432"
 
-  redis:
-    image: redis:7-alpine
-    container_name: fastprava_redis
-    restart: always
-    ports:
-      - "6379:6379"
-
   backend:
     build:
       context: ..
@@ -40,28 +33,10 @@ services:
       - DEBUG=False
       - SECRET_KEY=${SECRET_KEY:-fastprava_change_me_secret}
       - DATABASE_URL=postgresql://${POSTGRES_USER:-fastprava_user}:${POSTGRES_PASSWORD:-fastprava_change_me}@db:5432/${POSTGRES_DB:-fastprava_db}
-      - REDIS_URL=redis://redis:6379/0
     depends_on:
       - db
-      - redis
     ports:
       - "8000:8000"
-
-  celery_worker:
-    build:
-      context: ..
-      dockerfile: deployment/Dockerfile.backend
-    container_name: fastprava_celery
-    restart: always
-    command: celery -A fastprava_core worker -l info
-    volumes:
-      - ../backend:/app
-    environment:
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-fastprava_user}:${POSTGRES_PASSWORD:-fastprava_change_me}@db:5432/${POSTGRES_DB:-fastprava_db}
-      - REDIS_URL=redis://redis:6379/0
-    depends_on:
-      - backend
-      - redis
 
   nginx:
     image: nginx:alpine
