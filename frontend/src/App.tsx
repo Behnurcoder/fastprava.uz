@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { Suspense, lazy, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
-import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { LanguageProvider } from './context/LanguageContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { SiteSettingsProvider } from './context/SiteSettingsContext';
 import { useSiteSettings } from './context/SiteSettingsContext';
@@ -12,29 +12,37 @@ import { PageNavigationLoader } from './components/PageNavigationLoader';
 import { MaintenanceBanner } from './components/MaintenanceBanner';
 import { SiteNotifications } from './components/SiteNotifications';
 import { UpdateChecker } from './components/UpdateChecker';
+import { PageLoader } from './components/PageLoader';
 import { ArrowLeft } from 'lucide-react';
 
-// Pages
+// Pages. The home and login pages are in the main bundle (first paint); every
+// other page is loaded on demand so visitors do not download the admin panels.
 import { HomePage } from './pages/HomePage';
 import { LoginPage } from './pages/LoginPage';
-import { RegisterPage } from './pages/RegisterPage';
-import { UserDashboardPage } from './pages/UserDashboardPage';
-import { TestsListPage } from './pages/TestsListPage';
-import { MixedTestsPage } from './pages/MixedTestsPage';
-import { TopicTestsPage } from './pages/TopicTestsPage';
-import { MistakesPage } from './pages/MistakesPage';
-import { FavoritesPage } from './pages/FavoritesPage';
-import { ExamSessionPage } from './pages/ExamSessionPage';
-import { LessonsPage } from './pages/LessonsPage';
-import { RoadSignsPage } from './pages/RoadSignsPage';
-import { PracticalVideosPage } from './pages/PracticalVideosPage';
-import { AttendancePage } from './pages/AttendancePage';
-import { SupportPage } from './pages/SupportPage';
-import { AIAssistantPage } from './pages/AIAssistantPage';
-import { TariffsPage } from './pages/TariffsPage';
-import { ProfilePage } from './pages/ProfilePage';
-import { AdminDashboardPage } from './pages/AdminDashboardPage';
-import { SuperadminDashboardPage } from './pages/SuperadminDashboardPage';
+
+const lazyPage = <K extends string>(
+  load: () => Promise<Record<K, React.ComponentType>>,
+  name: K,
+) => lazy(() => load().then((module) => ({ default: module[name] })));
+
+const RegisterPage = lazyPage(() => import('./pages/RegisterPage'), 'RegisterPage');
+const UserDashboardPage = lazyPage(() => import('./pages/UserDashboardPage'), 'UserDashboardPage');
+const TestsListPage = lazyPage(() => import('./pages/TestsListPage'), 'TestsListPage');
+const MixedTestsPage = lazyPage(() => import('./pages/MixedTestsPage'), 'MixedTestsPage');
+const TopicTestsPage = lazyPage(() => import('./pages/TopicTestsPage'), 'TopicTestsPage');
+const MistakesPage = lazyPage(() => import('./pages/MistakesPage'), 'MistakesPage');
+const FavoritesPage = lazyPage(() => import('./pages/FavoritesPage'), 'FavoritesPage');
+const ExamSessionPage = lazyPage(() => import('./pages/ExamSessionPage'), 'ExamSessionPage');
+const LessonsPage = lazyPage(() => import('./pages/LessonsPage'), 'LessonsPage');
+const RoadSignsPage = lazyPage(() => import('./pages/RoadSignsPage'), 'RoadSignsPage');
+const PracticalVideosPage = lazyPage(() => import('./pages/PracticalVideosPage'), 'PracticalVideosPage');
+const AttendancePage = lazyPage(() => import('./pages/AttendancePage'), 'AttendancePage');
+const SupportPage = lazyPage(() => import('./pages/SupportPage'), 'SupportPage');
+const AIAssistantPage = lazyPage(() => import('./pages/AIAssistantPage'), 'AIAssistantPage');
+const TariffsPage = lazyPage(() => import('./pages/TariffsPage'), 'TariffsPage');
+const ProfilePage = lazyPage(() => import('./pages/ProfilePage'), 'ProfilePage');
+const AdminDashboardPage = lazyPage(() => import('./pages/AdminDashboardPage'), 'AdminDashboardPage');
+const SuperadminDashboardPage = lazyPage(() => import('./pages/SuperadminDashboardPage'), 'SuperadminDashboardPage');
 
 // Return to the top of the new page on every navigation (or jump to the
 // in-page anchor when the URL has a hash, e.g. /#about from another page).
@@ -116,16 +124,14 @@ const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 // Protected Guards
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
-  if (loading) return <div className="py-20 text-center text-xs text-slate-400">{t.loading_screen}</div>;
+  if (loading) return <PageLoader />;
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 };
 
 const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
-  if (loading) return <div className="py-20 text-center text-xs text-slate-400">{t.loading_screen}</div>;
+  if (loading) return <PageLoader />;
   if (!user || (user.role !== 'ADMIN' && user.role !== 'SUPERADMIN')) {
     return <Navigate to="/dashboard" replace />;
   }
@@ -134,8 +140,7 @@ const AdminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 
 const SuperadminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
-  const { t } = useLanguage();
-  if (loading) return <div className="py-20 text-center text-xs text-slate-400">{t.loading_screen}</div>;
+  if (loading) return <PageLoader />;
   if (!user || user.role !== 'SUPERADMIN') {
     return <Navigate to="/dashboard" replace />;
   }
@@ -144,14 +149,14 @@ const SuperadminRoute: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
 const AIAvailableRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { siteSettings, settingsLoaded } = useSiteSettings();
-  if (!settingsLoaded) return <div className="py-20 text-center text-xs text-slate-400">Yuklanmoqda...</div>;
+  if (!settingsLoaded) return <PageLoader />;
   if (!siteSettings.ai_enabled) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 };
 
 const UserSupportRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, loading } = useAuth();
-  if (loading) return <div className="py-20 text-center text-xs text-slate-400">Yuklanmoqda...</div>;
+  if (loading) return <PageLoader />;
   if (user?.role !== 'USER') return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
 };
@@ -169,6 +174,7 @@ export const App: React.FC = () => {
             <UpdateChecker />
             <PageNavigationLoader />
             <Layout>
+              <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/" element={<HomePage />} />
                 <Route path="/login" element={<LoginPage />} />
@@ -199,6 +205,7 @@ export const App: React.FC = () => {
 
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
+              </Suspense>
             </Layout>
           </Router>
           </SiteSettingsProvider>

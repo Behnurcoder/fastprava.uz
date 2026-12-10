@@ -501,7 +501,7 @@ class AdminManagementViewSet(viewsets.ModelViewSet):
 class AuditLogListView(generics.ListAPIView):
     permission_classes = [IsSuperAdmin]
     serializer_class = AuditLogSerializer
-    queryset = AuditLog.objects.all()
+    queryset = AuditLog.objects.select_related('actor')
 
 class SuperAdminDashboardStatsView(views.APIView):
     permission_classes = [IsSuperAdmin]

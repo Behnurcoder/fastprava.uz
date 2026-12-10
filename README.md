@@ -12,7 +12,7 @@
 - **PostgreSQL** (asosiy baza; SQLite faqat lokal ishlab chiqish uchun)
 - **SimpleJWT (JWT Authentication)**
 - **OpenPyXL** (Excel XLSX import va shablonlar eksporti)
-- **Celery & Redis** (Fon vazifalari uchun)
+
 - **Real-Time Middleware** (Audit Logging & System Performance Monitoring)
 
 ### Frontend

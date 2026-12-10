@@ -121,9 +121,17 @@ def frontend_index(request, path=None):
     )
 
 
+def hashed_asset(request, path):
+    """Vite assets have content hashes in their names: cache them for a year."""
+    response = static_serve(request, path, document_root=str(FRONTEND_DIST / 'assets'))
+    if response.status_code == 200:
+        response['Cache-Control'] = 'public, max-age=31536000, immutable'
+    return response
+
+
 if (FRONTEND_DIST / 'index.html').exists():
     urlpatterns += [
-        re_path(r'^assets/(?P<path>.*)$', static_serve, {'document_root': str(FRONTEND_DIST / 'assets')}),
+        re_path(r'^assets/(?P<path>.*)$', hashed_asset),
         re_path(
             r'^(?P<path>favicon\.svg|icons\.svg|logo\.jpg|manifest\.webmanifest|sw\.js)$',
             static_serve,

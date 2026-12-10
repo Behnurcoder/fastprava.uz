@@ -128,7 +128,8 @@ class TestCategorySerializer(serializers.ModelSerializer):
         fields = ['id', 'name_uz', 'name_ru', 'name_en', 'description', 'icon', 'order', 'is_active', 'questions_count']
 
     def get_questions_count(self, obj):
-        return obj.questions.count()
+        annotated = getattr(obj, 'questions_total', None)
+        return annotated if annotated is not None else obj.questions.count()
 
 class TestSerializer(serializers.ModelSerializer):
     category_name = serializers.CharField(source='category.name_uz', read_only=True)
@@ -172,7 +173,8 @@ class TestAnswerSerializer(serializers.ModelSerializer):
         ]
 
     def get_correct_option(self, obj):
-        correct = obj.question.options.filter(is_correct=True).first()
+        # Iterate over all() so a prefetch_related('question__options') is used.
+        correct = next((option for option in obj.question.options.all() if option.is_correct), None)
         if correct:
             return {'id': correct.id, 'text_uz': correct.text_uz, 'text_ru': correct.text_ru, 'text_en': correct.text_en}
         return None

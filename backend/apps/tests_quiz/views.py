@@ -1,6 +1,7 @@
 import random
 import io
 from datetime import timedelta
+from django.db.models import Count, Prefetch
 from django.utils import timezone
 from django.http import HttpResponse
 from rest_framework import viewsets, generics, views, status
@@ -27,8 +28,19 @@ from .excel_service import (
     parse_and_validate_tests_excel,
 )
 
+def with_attempt_answers(queryset):
+    """Load attempts with their answers, questions and options in 4 queries."""
+    return queryset.select_related('test').prefetch_related(
+        Prefetch(
+            'user_answers',
+            queryset=TestAnswer.objects.select_related('question', 'selected_option')
+            .prefetch_related('question__options'),
+        )
+    )
+
+
 class TestCategoryViewSet(viewsets.ModelViewSet):
-    queryset = TestCategory.objects.all()
+    queryset = TestCategory.objects.annotate(questions_total=Count('questions'))
     serializer_class = TestCategorySerializer
     required_permissions = {
         'create': 'can_manage_tests',
@@ -331,7 +343,9 @@ class UserTestHistoryView(generics.ListAPIView):
     serializer_class = TestAttemptDetailSerializer
 
     def get_queryset(self):
-        return TestAttempt.objects.filter(user=self.request.user).order_by('-started_at')
+        return with_attempt_answers(
+            TestAttempt.objects.filter(user=self.request.user)
+        ).order_by('-started_at')
 
 class TestAttemptDetailView(generics.RetrieveAPIView):
     permission_classes = [IsAuthenticated]
@@ -339,8 +353,8 @@ class TestAttemptDetailView(generics.RetrieveAPIView):
 
     def get_queryset(self):
         if self.request.user.is_admin():
-            return TestAttempt.objects.all()
-        return TestAttempt.objects.filter(user=self.request.user)
+            return with_attempt_answers(TestAttempt.objects.all())
+        return with_attempt_answers(TestAttempt.objects.filter(user=self.request.user))
 
 class ExcelTemplateDownloadView(views.APIView):
     permission_classes = [IsAdminOrSuperAdmin, HasGranularPermission]

@@ -1,4 +1,5 @@
 import mimetypes
+from django.db.models import Prefetch
 from django.http import FileResponse, Http404
 from rest_framework import viewsets, status, views
 from rest_framework.exceptions import PermissionDenied
@@ -55,12 +56,16 @@ class SupportTicketViewSet(viewsets.ModelViewSet):
         if user.is_superadmin():
             # Superadmin works with every ticket (list, detail and replies in
             # the support inbox), not only their own.
-            qs = SupportTicket.objects.all().select_related('user').prefetch_related('replies')
+            qs = SupportTicket.objects.all().select_related('user__profile').prefetch_related(
+                Prefetch('replies', queryset=TicketReply.objects.select_related('user__profile'))
+            )
             ticket_status = self.request.query_params.get('status')
             if ticket_status:
                 qs = qs.filter(status=ticket_status)
             return qs
-        return SupportTicket.objects.filter(user=user).select_related('user').prefetch_related('replies')
+        return SupportTicket.objects.filter(user=user).select_related('user__profile').prefetch_related(
+                Prefetch('replies', queryset=TicketReply.objects.select_related('user__profile'))
+            )
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)

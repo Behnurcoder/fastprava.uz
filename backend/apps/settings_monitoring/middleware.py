@@ -1,8 +1,24 @@
+import os
+import random
 import time
-import json
+from datetime import timedelta
+
+from django.utils import timezone
+from django.middleware.gzip import GZipMiddleware
 from django.utils.deprecation import MiddlewareMixin
+
 from .models import SystemMonitoring
 from .utils import get_client_ip
+
+# Request metrics are only shown for the last 24 hours; older rows are pruned
+# now and then so the table (one row per API call) does not grow forever.
+MONITORING_RETENTION_DAYS = int(os.getenv('MONITORING_RETENTION_DAYS', '14'))
+PRUNE_PROBABILITY = 0.005
+
+
+def prune_old_monitoring_rows():
+    cutoff = timezone.now() - timedelta(days=MONITORING_RETENTION_DAYS)
+    SystemMonitoring.objects.filter(timestamp__lt=cutoff).delete()
 
 class MonitoringAndAuditMiddleware(MiddlewareMixin):
     def process_request(self, request):
@@ -29,6 +45,12 @@ class MonitoringAndAuditMiddleware(MiddlewareMixin):
             except Exception:
                 pass
 
+            if random.random() < PRUNE_PROBABILITY:
+                try:
+                    prune_old_monitoring_rows()
+                except Exception:
+                    pass
+
             # Auto Audit Log for Admin / SuperAdmin actions or state changes
             if request.method in ['POST', 'PUT', 'PATCH', 'DELETE'] and hasattr(request, 'user') and request.user.is_authenticated:
                 # Do not log sensitive credentials
@@ -52,3 +74,25 @@ class MonitoringAndAuditMiddleware(MiddlewareMixin):
     def process_exception(self, request, exception):
         request.error_message = str(exception)
         return None
+
+
+class TextGZipMiddleware(GZipMiddleware):
+    """GZip only text-like responses (HTML, JSON, JS, CSS, SVG).
+
+    Media, images and the APK are already compressed; gzipping them again only
+    costs CPU and removes Content-Length from downloads.
+    """
+
+    COMPRESSIBLE_PREFIXES = (
+        'text/',
+        'application/json',
+        'application/javascript',
+        'application/manifest+json',
+        'image/svg+xml',
+    )
+
+    def process_response(self, request, response):
+        content_type = response.get('Content-Type', '').lower()
+        if not content_type.startswith(self.COMPRESSIBLE_PREFIXES):
+            return response
+        return super().process_response(request, response)

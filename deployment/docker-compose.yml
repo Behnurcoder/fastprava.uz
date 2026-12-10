@@ -14,8 +14,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fastprava_change_me}
     volumes:
       - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "5432:5432"
+    # Not published on the host: only the backend container needs it.
 
   backend:
     build:

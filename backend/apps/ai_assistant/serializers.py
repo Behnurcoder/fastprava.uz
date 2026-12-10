@@ -23,12 +23,18 @@ class KnowledgeNoteSerializer(serializers.ModelSerializer):
         extra_kwargs = {'slug': {'required': False, 'allow_blank': True}}
 
     def _linked_notes(self, obj):
+        # .all() uses the view's prefetch_related; cached per object because
+        # both linked_titles and link_count need it.
+        cached = getattr(obj, '_linked_notes_cache', None)
+        if cached is not None:
+            return cached
         notes = {}
-        for link in obj.outgoing_links.select_related('target_note'):
+        for link in obj.outgoing_links.all():
             notes[link.target_note_id] = link.target_note
-        for link in obj.incoming_links.select_related('source_note'):
+        for link in obj.incoming_links.all():
             notes[link.source_note_id] = link.source_note
-        return list(notes.values())
+        obj._linked_notes_cache = list(notes.values())
+        return obj._linked_notes_cache
 
     def get_linked_titles(self, obj):
         return [note.title for note in self._linked_notes(obj)]
