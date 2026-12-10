@@ -351,7 +351,7 @@ export const IPhoneShowcase: React.FC = () => {
                   </div>
 
                   {/* glass glare */}
-                  <div className="pointer-events-none absolute inset-0 z-40 bg-gradient-to-br from-white/12 via-transparent to-transparent" />
+                  <div className="pointer-events-none absolute inset-0 z-20" style={{ background: 'linear-gradient(125deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 32%)' }} />
                 </div>
                 </div>
               </div>
