@@ -69,7 +69,7 @@ export const LessonsPage: React.FC = () => {
                 <div>
                   <div className="relative h-44 bg-slate-900 flex items-center justify-center group cursor-pointer"
                        onClick={() => setActiveLesson(lesson)}>
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={getImageSource(lesson) || "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?w=600&auto=format&fit=crop&q=80"}
                       alt={language === 'ru' ? lesson.title_ru : language === 'en' ? lesson.title_en : lesson.title_uz}
                       className="w-full h-full object-cover opacity-75 group-hover:opacity-90 transition"

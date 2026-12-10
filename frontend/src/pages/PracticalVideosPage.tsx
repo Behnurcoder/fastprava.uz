@@ -45,7 +45,7 @@ export const PracticalVideosPage: React.FC = () => {
                   className="relative h-44 bg-slate-900 flex items-center justify-center group cursor-pointer"
                   onClick={() => setActiveVideo(vid)}
                 >
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={getImageSource(vid) || "https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?w=600&auto=format&fit=crop&q=80"}
                     alt={language === 'ru' ? vid.title_ru : language === 'en' ? vid.title_en : vid.title_uz}
                     className="w-full h-full object-cover opacity-80 group-hover:opacity-90 transition"

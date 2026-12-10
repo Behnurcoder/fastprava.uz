@@ -103,7 +103,7 @@ export const QuestionReviewCard: React.FC<QuestionReviewCardProps> = ({
 
       {question.image && (
         <div className="rounded-xl overflow-hidden border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 max-w-md">
-          <img
+          <img loading="lazy" decoding="async"
             src={question.image}
             alt="Question"
             className="w-full h-auto max-h-60 object-contain mx-auto"

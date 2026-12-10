@@ -28,7 +28,7 @@ export const SupportImage: React.FC<{ url: string | null; alt: string; className
 
   return (
     <a href={imageUrl} target="_blank" rel="noreferrer" className="block pt-1">
-      <img src={imageUrl} alt={alt} className={className || 'max-h-64 max-w-full rounded-xl border border-slate-200 object-contain'} />
+      <img loading="lazy" decoding="async" src={imageUrl} alt={alt} className={className || 'max-h-64 max-w-full rounded-xl border border-slate-200 object-contain'} />
     </a>
   );
 };
