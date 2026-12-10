@@ -5,8 +5,67 @@ import {
   ShieldCheck, Signal, User, Wifi, BatteryFull, Award, MoveHorizontal, Apple,
 } from 'lucide-react';
 
+// Real iPhone Pro proportions: 71.5 x 149.6 x 8.25 mm, corner radius ~13.7%
+// of the width. The body is a true 3D slab: front + back faces plus a titanium
+// band built from flat segments that follow the rounded outline.
+const PHONE_W = 290;
+const PHONE_H = 606;
+const PHONE_D = 15;
+const PHONE_R = 42;
+const CORNER_SEGMENTS = 7;
+const TITANIUM_BAND =
+  'linear-gradient(180deg,#1c1c1f 0%,#55555c 22%,#8b8b93 50%,#4a4a51 78%,#1a1a1d 100%)';
+
+type BandSegment = { x: number; y: number; length: number; angle: number };
+
+const buildBand = (): BandSegment[] => {
+  const segments: BandSegment[] = [];
+  const W = PHONE_W;
+  const H = PHONE_H;
+  const R = PHONE_R;
+  // straight sides (angle = direction of travel, clockwise)
+  segments.push({ x: W / 2, y: 0, length: W - 2 * R + 1, angle: 0 });
+  segments.push({ x: W, y: H / 2, length: H - 2 * R + 1, angle: 90 });
+  segments.push({ x: W / 2, y: H, length: W - 2 * R + 1, angle: 180 });
+  segments.push({ x: 0, y: H / 2, length: H - 2 * R + 1, angle: 270 });
+  // rounded corners: [centerX, centerY, start angle]
+  const corners: Array<[number, number, number]> = [
+    [W - R, R, -90],
+    [W - R, H - R, 0],
+    [R, H - R, 90],
+    [R, R, 180],
+  ];
+  const step = 90 / CORNER_SEGMENTS;
+  const half = (step / 2) * (Math.PI / 180);
+  for (const [cx, cy, start] of corners) {
+    for (let i = 0; i < CORNER_SEGMENTS; i += 1) {
+      const mid = ((start + step * (i + 0.5)) * Math.PI) / 180;
+      const r = R * Math.cos(half);
+      segments.push({
+        x: cx + r * Math.cos(mid),
+        y: cy + r * Math.sin(mid),
+        length: 2 * R * Math.sin(half) + 1,
+        angle: start + step * (i + 0.5) + 90,
+      });
+    }
+  }
+  return segments;
+};
+
+const BAND_SEGMENTS = buildBand();
+
+// Side controls of an iPhone Pro: Action button and volume keys on the left,
+// side button and the flush Camera Control on the right.
+const SIDE_BUTTONS: Array<{ side: 'left' | 'right'; top: number; height: number; flush?: boolean }> = [
+  { side: 'left', top: 118, height: 30 },
+  { side: 'left', top: 172, height: 52 },
+  { side: 'left', top: 236, height: 52 },
+  { side: 'right', top: 186, height: 82 },
+  { side: 'right', top: 372, height: 44, flush: true },
+];
+
 /**
- * iPhone 18 Pro showcase with drag-to-rotate 3D animation.
+ * iPhone 18 Pro showcase with drag-to-rotate 3D animation (real 3D body).
  * - Drag (mouse or touch) spins the phone, with inertia on release.
  * - When idle it gently sways and floats.
  * - The back side has a camera module, like a real Pro model.
@@ -128,7 +187,7 @@ export const IPhoneShowcase: React.FC = () => {
       </div>
 
       {/* floating wrapper */}
-      <div className="iphone-float relative z-10" style={{ perspective: '1300px' }}>
+      <div className="iphone-float relative z-10">
         <div
           role="img"
           aria-label={tx("iPhone 18 Pro'da FastPrava ilovasi — telefonni tortib aylantirish mumkin", 'Приложение FastPrava на iPhone 18 Pro — телефон можно вращать', 'FastPrava app on iPhone 18 Pro — drag to rotate the phone')}
@@ -139,36 +198,71 @@ export const IPhoneShowcase: React.FC = () => {
           className="cursor-grab touch-pan-y active:cursor-grabbing"
           style={{ touchAction: 'pan-y' }}
         >
+          {/* scale the fixed-size 3D model down on narrow screens */}
           <div
-            ref={rotatorRef}
-            className="relative h-[560px] w-[262px] sm:h-[600px] sm:w-[284px]"
-            style={{ transformStyle: 'preserve-3d' }}
+            className="origin-top scale-[0.86] -mb-[85px] sm:scale-100 sm:mb-0"
+            style={{ width: PHONE_W, height: PHONE_H, perspective: '1400px' }}
           >
-            {/* side buttons */}
-            <div className="absolute -left-[2.5px] top-[104px] h-7 w-[3px] rounded-l-md bg-neutral-800" style={{ transform: 'translateZ(-1px)' }} />
-            <div className="absolute -left-[2.5px] top-[146px] h-12 w-[3px] rounded-l-md bg-neutral-800" style={{ transform: 'translateZ(-1px)' }} />
-            <div className="absolute -left-[2.5px] top-[204px] h-12 w-[3px] rounded-l-md bg-neutral-800" style={{ transform: 'translateZ(-1px)' }} />
-            <div className="absolute -right-[2.5px] top-[160px] h-20 w-[3px] rounded-r-md bg-neutral-800" style={{ transform: 'translateZ(-1px)' }} />
-
-            {/* FRONT */}
             <div
-              className="absolute inset-0 rounded-[3.1rem] p-[9px] shadow-2xl shadow-slate-900/40"
-              style={{
-                backfaceVisibility: 'hidden',
-                WebkitBackfaceVisibility: 'hidden',
-                background: 'linear-gradient(145deg,#434348 0%,#121214 28%,#333338 52%,#060607 76%,#26262b 100%)',
-                transform: 'translateZ(1px)',
-              }}
+              ref={rotatorRef}
+              className="relative"
+              style={{ width: PHONE_W, height: PHONE_H, transformStyle: 'preserve-3d' }}
             >
-              <div className="h-full w-full rounded-[2.55rem] bg-black p-[5px]">
-                <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[2.25rem] bg-white text-slate-900">
+              {/* titanium band (the phone's thickness) */}
+              {BAND_SEGMENTS.map((seg, i) => (
+                <div
+                  key={`band-${i}`}
+                  className="absolute"
+                  style={{
+                    left: seg.x - seg.length / 2,
+                    top: seg.y - PHONE_D / 2,
+                    width: seg.length,
+                    height: PHONE_D,
+                    background: TITANIUM_BAND,
+                    transform: `rotateZ(${seg.angle}deg) rotateX(90deg)`,
+                  }}
+                />
+              ))}
+
+              {/* side buttons, raised slightly above the band */}
+              {SIDE_BUTTONS.map((btn, i) => (
+                <div
+                  key={`btn-${i}`}
+                  className="absolute rounded-[3px]"
+                  style={{
+                    left: btn.side === 'left' ? -PHONE_D * 0.28 - (btn.flush ? 0.5 : 2.5) : PHONE_W - PHONE_D * 0.28 + (btn.flush ? 0.5 : 2.5),
+                    top: btn.top,
+                    width: PHONE_D * 0.56,
+                    height: btn.height,
+                    background: btn.flush
+                      ? 'linear-gradient(90deg,#3a3a40,#6c6c74,#3a3a40)'
+                      : 'linear-gradient(90deg,#2a2a2e,#9a9aa2 50%,#2a2a2e)',
+                    boxShadow: btn.flush ? 'inset 0 0 0 1px rgba(0,0,0,0.5)' : '0 0 1px rgba(0,0,0,0.6)',
+                    transform: 'rotateY(90deg)',
+                  }}
+                />
+              ))}
+
+              {/* FRONT: thin titanium rim -> black bezel -> display */}
+              <div
+                className="absolute inset-0 p-[2.5px]"
+                style={{
+                  borderRadius: PHONE_R,
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  background: 'linear-gradient(145deg,#8e8e96 0%,#3b3b40 30%,#7a7a82 55%,#2c2c31 80%,#6d6d75 100%)',
+                  transform: `translateZ(${PHONE_D / 2}px)`,
+                }}
+              >
+                <div className="h-full w-full bg-black p-[6px]" style={{ borderRadius: PHONE_R - 2.5 }}>
+                <div className="relative flex h-full w-full flex-col overflow-hidden rounded-[34px] bg-white text-slate-900">
                   {/* Dynamic Island */}
-                  <div className="absolute left-1/2 top-2 z-30 flex h-[22px] w-[86px] -translate-x-1/2 items-center justify-end rounded-full bg-black pr-2">
-                    <span className="h-2 w-2 rounded-full bg-slate-800 ring-1 ring-slate-700" />
+                  <div className="absolute left-1/2 top-[10px] z-30 flex h-[27px] w-[92px] -translate-x-1/2 items-center justify-end rounded-full bg-black pr-[9px]">
+                    <span className="h-[9px] w-[9px] rounded-full bg-[#0b0d1a] ring-1 ring-[#1d2238]" />
                   </div>
 
                   {/* status bar */}
-                  <div className="z-20 flex items-center justify-between px-5 pt-2.5 text-[10px] font-bold text-slate-900">
+                  <div className="z-20 flex items-center justify-between pl-[30px] pr-6 pt-[15px] text-[11px] font-semibold tracking-tight text-slate-900">
                     <span className="w-10">9:41</span>
                     <span className="flex items-center gap-1">
                       <Signal className="h-3 w-3" />
@@ -259,21 +353,22 @@ export const IPhoneShowcase: React.FC = () => {
                   {/* glass glare */}
                   <div className="pointer-events-none absolute inset-0 z-40 bg-gradient-to-br from-white/12 via-transparent to-transparent" />
                 </div>
+                </div>
               </div>
-            </div>
 
-            {/* BACK — black iPhone 18 Pro, exactly like the reference photo */}
-            <div
-              className="absolute inset-0 rounded-[3.1rem] p-[9px] shadow-2xl shadow-slate-900/50"
-              style={{
-                backfaceVisibility: 'hidden',
-                WebkitBackfaceVisibility: 'hidden',
-                background: 'linear-gradient(145deg,#434348 0%,#121214 28%,#333338 52%,#060607 76%,#26262b 100%)',
-                transform: 'rotateY(180deg) translateZ(1px)',
-              }}
-            >
+              {/* BACK: frosted glass inside the titanium rim, camera plateau */}
               <div
-                className="relative h-full w-full overflow-hidden rounded-[2.55rem]"
+                className="absolute inset-0 p-[2.5px]"
+                style={{
+                  borderRadius: PHONE_R,
+                  backfaceVisibility: 'hidden',
+                  WebkitBackfaceVisibility: 'hidden',
+                  background: 'linear-gradient(145deg,#8e8e96 0%,#3b3b40 30%,#7a7a82 55%,#2c2c31 80%,#6d6d75 100%)',
+                  transform: `rotateY(180deg) translateZ(${PHONE_D / 2}px)`,
+                }}
+              >
+              <div
+                className="relative h-full w-full overflow-hidden rounded-[39px]"
                 style={{
                   background: 'linear-gradient(160deg,#27272b 0%,#141416 42%,#1e1e21 72%,#101012 100%)',
                   boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.14), inset 0 -2px 6px rgba(0,0,0,0.65)',
@@ -337,6 +432,7 @@ export const IPhoneShowcase: React.FC = () => {
                 <p className="absolute inset-x-0 bottom-5 text-center text-[7px] font-semibold tracking-[0.22em] text-white/25">
                   FASTPRAVA.UZ · IPHONE 18 PRO
                 </p>
+              </div>
               </div>
             </div>
           </div>

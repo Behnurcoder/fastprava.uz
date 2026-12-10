@@ -1,12 +1,32 @@
-# Single-container deployment for hosting panels (ITC-HOST and similar).
+# FastPrava deployment for hosting panels (ITC-HOST and similar): Django app +
+# PostgreSQL in one compose project, on one network.
 #
 #   docker compose up -d --build
 #
-# The panel can use this file as-is. Django applies migrations on startup,
-# restores the bundled database when the volume is still empty, and the health
-# endpoint is /health. Set SECRET_KEY in the panel environment for production;
-# otherwise a stable key is generated inside the container.
+# The app waits for PostgreSQL, applies migrations and serves /health.
+# Set in the panel environment:
+#   POSTGRES_PASSWORD  - password of the bundled PostgreSQL (set it once, keep it)
+#   SECRET_KEY         - optional; a stable key is generated otherwise
+# To use an external/managed PostgreSQL instead, set DATABASE_URL in the panel
+# (it must be reachable from this container); the bundled db then stays idle.
 services:
+  db:
+    image: ${POSTGRES_IMAGE:-mirror.gcr.io/library/postgres:17-alpine}
+    container_name: fastprava_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-fastprava_db}
+      POSTGRES_USER: ${POSTGRES_USER:-fastprava}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fastprava_change_me}
+    volumes:
+      - fastprava_pgdata:/var/lib/postgresql/data
+    # Not published on the host: only the web container talks to it.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   web:
     build:
       context: .
@@ -17,31 +37,26 @@ services:
         BASE_IMAGE: ${BASE_IMAGE:-mirror.gcr.io/library/python:3.12-slim}
     container_name: fastprava
     restart: always
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "8000:8000"
     environment:
       DEBUG: "False"
       ALLOWED_HOSTS: "*"
       CSRF_TRUSTED_ORIGINS: "https://fastprava-uz.itc-host.uz"
-      # PostgreSQL: set DATABASE_URL in the panel, e.g.
-      #   postgresql://USER:PASSWORD@HOST:5432/DBNAME
-      # On the first start the old SQLite data (SQLITE_PATH) is copied into the
-      # empty PostgreSQL database automatically (IMPORT_SQLITE=0 disables it).
-      DATABASE_URL: "${DATABASE_URL:-}"
+      # PostgreSQL: the bundled "db" service unless the panel sets DATABASE_URL.
+      DATABASE_URL: "${DATABASE_URL:-postgresql://${POSTGRES_USER:-fastprava}:${POSTGRES_PASSWORD:-fastprava_change_me}@db:5432/${POSTGRES_DB:-fastprava_db}}"
       DB_SSLMODE: "${DB_SSLMODE:-}"
+      # One-time move of the former SQLite deployment's data (kept on the
+      # fastprava_data volume) into the empty PostgreSQL database.
       IMPORT_SQLITE: "${IMPORT_SQLITE:-1}"
-      # Old SQLite database on the named volume: the import source, and the
-      # fallback database when DATABASE_URL is empty.
       SQLITE_PATH: "/app/data/db.sqlite3"
-      # Seed demo content is NEVER restored automatically - deleted users,
-      # lessons and signs must stay deleted after a redeploy.
-      # Set RESTORE_SEED_DB: "1" only for a brand new install.
-      RESTORE_SEED_DB: "0"
       # Optional recovery: (re)create this superadmin on every startup.
       BOOTSTRAP_SUPERADMIN_USERNAME: "${BOOTSTRAP_SUPERADMIN_USERNAME:-}"
       BOOTSTRAP_SUPERADMIN_PASSWORD: "${BOOTSTRAP_SUPERADMIN_PASSWORD:-}"
       SECRET_KEY: "${SECRET_KEY:-}"
-      # AUTO_MIGRATE: "1"
       # Telegram bot (long polling). The bot starts automatically when the
       # token is present. Create the bot with @BotFather and paste the token.
       TELEGRAM_BOT_TOKEN: "${TELEGRAM_BOT_TOKEN:-}"
@@ -50,8 +65,10 @@ services:
       RUN_TELEGRAM_BOT: "${RUN_TELEGRAM_BOT:-1}"
       SITE_PUBLIC_URL: "${SITE_PUBLIC_URL:-https://fastprava-uz.itc-host.uz}"
     volumes:
+      # Former SQLite data (import source) and the persistent SECRET_KEY.
       - fastprava_data:/app/data
       - ./media:/media
 
 volumes:
   fastprava_data:
+  fastprava_pgdata:

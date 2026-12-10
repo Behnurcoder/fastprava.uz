@@ -110,15 +110,19 @@ class Command(BaseCommand):
                 exclude += LOG_MODELS
 
             dump_file = workdir / 'data.json'
-            call_command(
-                'dumpdata',
-                database=LEGACY_ALIAS,
-                natural_foreign=True,
-                exclude=exclude,
-                output=str(dump_file),
-                indent=None,
-                verbosity=0,
-            )
+            # Write the dump as UTF-8 explicitly: dumpdata's own `output`
+            # uses the locale encoding (cp1252 on Windows), which cannot hold
+            # Uzbek/Cyrillic text.
+            with open(dump_file, 'w', encoding='utf-8') as stream:
+                call_command(
+                    'dumpdata',
+                    database=LEGACY_ALIAS,
+                    natural_foreign=True,
+                    exclude=exclude,
+                    indent=None,
+                    verbosity=0,
+                    stdout=stream,
+                )
             # loaddata runs in one transaction and resets id sequences.
             call_command('loaddata', str(dump_file), database='default', verbosity=1)
             self.stdout.write(self.style.SUCCESS(

@@ -25,12 +25,6 @@ RUN pip install --no-cache-dir --retries 5 --timeout 120 -r requirements.txt
 COPY backend /app/
 COPY frontend/dist /frontend/dist
 
-# Keep a pristine copy of the bundled database for the startup fallback.
-RUN mkdir -p /opt/fastprava \
- && cp -f /app/db.sqlite3 /opt/fastprava/db.seed.sqlite3 \
- && cp -f /app/db.sqlite3 /app/db.seed.sqlite3 \
- || echo "seed database skipped"
-
 # Collect static assets when possible (never fail the build over this).
 RUN mkdir -p /static /media \
  && SECRET_KEY=build-only-key python manage.py collectstatic --noinput --clear \

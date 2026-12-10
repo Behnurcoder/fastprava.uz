@@ -55,30 +55,35 @@ python -c "import secrets; print(secrets.token_urlsafe(64))"
 
 > Agar `SECRET_KEY` env o'rnatilmagan bo'lsa, ilova `backend/.secret_key` faylida barqaror kalit yaratib saqlaydi. Bu restartdan keyin tokenlar va sessiyalar buzilmasligi uchun kerak. Bu fayl GitHubga qo'shilmaydi.
 
-### Ma'lumotlar bazasi — PostgreSQL
+### Ma'lumotlar bazasi — faqat PostgreSQL
 
-Asosiy baza PostgreSQL. Panelda `DATABASE_URL` ni o'rnating:
+Loyiha lokalda ham, deployda ham faqat PostgreSQL bilan ishlaydi (SQLite qo'llab-quvvatlanmaydi).
+
+**Deploy (compose):** ildizdagi `docker-compose.yml` ichida PostgreSQL (`db`) xizmati bor —
+ilova va baza bitta tarmoqda, shuning uchun alohida sozlash shart emas. Panelda faqat
+`POSTGRES_PASSWORD` ni bir marta qo'ying va o'zgartirmang. Tashqi/boshqariladigan
+PostgreSQL ishlatmoqchi bo'lsangiz, `DATABASE_URL` ni o'rnating (u konteynerdan
+ochiladigan manzil bo'lishi shart):
 
 ```env
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME
-# Hosting SSL talab qilsa:
 # DB_SSLMODE=require
 ```
 
-**SQLite'dan PostgreSQL'ga o'tish (bir martalik, avtomatik):**
-`DATABASE_URL` qo'yilgandan keyingi birinchi deployda konteyner migratsiyalarni
-bajaradi va eski SQLite bazadagi (`SQLITE_PATH`, odatda `/app/data/db.sqlite3`)
-barcha ma'lumotlarni hali bo'sh PostgreSQL bazaga ko'chiradi. PostgreSQL'da
-foydalanuvchilar paydo bo'lgach, import boshqa ishlamaydi. O'chirish: `IMPORT_SQLITE=0`.
+**Lokal (Windows):** bir martalik sozlash — rol va baza yaratadi, `.env` ga
+`DATABASE_URL` yozadi, migratsiya qiladi va demo ma'lumotlarni ko'chiradi:
 
-Qo'lda ko'chirish (terminal bo'lsa):
-
-```bash
-python manage.py migrate
-python manage.py import_sqlite /yol/db.sqlite3
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\setup_local_postgres.ps1
 ```
 
-`DATABASE_URL` bo'lmasa, faqat lokal ishlab chiqish uchun SQLite ishlatiladi.
+**Eski SQLite ma'lumotlarini ko'chirish:** birinchi ishga tushishda konteyner eski SQLite
+volume'idagi (`/app/data/db.sqlite3`) ma'lumotlarni bo'sh PostgreSQL bazaga avtomatik
+ko'chiradi (`IMPORT_SQLITE=0` o'chiradi). Qo'lda:
+
+```bash
+python manage.py import_sqlite /yol/db.sqlite3
+```
 
 ---
 
@@ -237,7 +242,7 @@ Panel Docker image'ni o'zi qursa, quyidagi sozlamalar ishlatiladi:
 |---|---|
 | Build context | Repo ildizi (`.`) |
 | Dockerfile | `Dockerfile` (ildizda) yoki `deployment/Dockerfile.backend` |
-| Compose fayl | `docker-compose.yml` (ildizda, bitta konteyner) |
+| Compose fayl | `docker-compose.yml` (ildizda: ilova + PostgreSQL) |
 | Port | `8000` |
 | Health check | `GET /health` → `200 {"status":"ok"}` |
 
@@ -245,14 +250,11 @@ Image ichida:
 
 - `frontend/dist` tayyor holda kiradi — Node/npm build kerak emas.
 - `collectstatic` build vaqtida bajariladi.
-- Bazadagi `backend/db.sqlite3` ning nusxasi `/opt/fastprava/db.seed.sqlite3` ga saqlanadi
-  (faqat `RESTORE_SEED_DB=1` bo'lganda ishlatiladi).
 - `docker-entrypoint.sh` konteyner ishga tushganda:
-  1. yozish mumkin bo'lgan SQLite joyini tanlaydi;
-  2. **hech qachon** o'chirilgan kontentni o'zi qaytarmaydi — seed faqat
-     `RESTORE_SEED_DB=1` qo'yilganda tiklanadi;
-  3. `migrate`ni 5 martagacha qayta urinib qo'llaydi (bo'sh bazada jadvallarni yaratadi).
-- Xuddi shu mantiq `wsgi.py` ichida ham bor — panel o'z start command'ini bersa ham ishlaydi.
+  1. PostgreSQL tayyor bo'lishini kutadi (`DB_WAIT_SECONDS`, standart 90 s) va topilmasa
+     logda aniq sababini yozadi;
+  2. `migrate`ni 5 martagacha qayta urinib qo'llaydi;
+  3. bir marta: eski SQLite volume'idagi ma'lumotlarni bo'sh PostgreSQL'ga ko'chiradi.
 - `backend/static/management.css` kabi fayllar `.dockerignore` tomonidan kesilmaydi.
 
 Muhim env o'zgaruvchilar (panelda):
@@ -261,10 +263,8 @@ Muhim env o'zgaruvchilar (panelda):
 DEBUG=False
 SECRET_KEY=<uzun tasodifiy kalit>
 ALLOWED_HOSTS=*
-# Ixtiyoriy: bazani yoziladigan joyga ko'rsatish (Docker named volume)
-SQLITE_PATH=/app/data/db.sqlite3
-# Demo bazani faqat butunlay yangi o'rnatishda tiklash uchun (odatda 0)
-RESTORE_SEED_DB=0
+# compose ichidagi PostgreSQL paroli (bir marta qo'ying, keyin o'zgartirmang)
+POSTGRES_PASSWORD=<uzun tasodifiy parol>
 ```
 
 > `DEBUG` endi kodda standart `False`. Lokal ishlash uchun `run_servers.bat` /

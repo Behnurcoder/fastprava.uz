@@ -161,15 +161,13 @@ TEMPLATES = [
 WSGI_APPLICATION = 'fastprava_core.wsgi.application'
 
 # ---------------------------------------------------------------------------
-# Database: PostgreSQL
+# Database: PostgreSQL only (local development and production)
 # ---------------------------------------------------------------------------
-# Production uses PostgreSQL through DATABASE_URL, e.g.
-#   postgresql://user:password@host:5432/dbname
-# DB_ENGINE=django.db.backends.postgresql with DB_NAME/DB_USER/... also works.
-# SQLite is only a fallback for local development when neither is set.
+# Set DATABASE_URL, e.g. postgresql://USER:PASSWORD@HOST:5432/DBNAME
+# or the separate DB_NAME / DB_USER / DB_PASSWORD / DB_HOST / DB_PORT values.
+# Local setup: scripts/setup_local_postgres.ps1
 DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '60'))
 DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
-DB_ENGINE = os.getenv('DB_ENGINE', '').strip()
 
 if DATABASE_URL:
     DATABASES = {
@@ -179,12 +177,12 @@ if DATABASE_URL:
             conn_health_checks=True,
         )
     }
-elif 'postgresql' in DB_ENGINE:
+else:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
             'NAME': os.getenv('DB_NAME', 'fastprava_db'),
-            'USER': os.getenv('DB_USER', 'postgres'),
+            'USER': os.getenv('DB_USER', 'fastprava'),
             'PASSWORD': os.getenv('DB_PASSWORD', ''),
             'HOST': os.getenv('DB_HOST', 'localhost'),
             'PORT': os.getenv('DB_PORT', '5432'),
@@ -192,24 +190,24 @@ elif 'postgresql' in DB_ENGINE:
             'CONN_HEALTH_CHECKS': True,
         }
     }
-else:
-    # Local development fallback. SQLITE_PATH can point at another file.
-    SQLITE_PATH = os.getenv('SQLITE_PATH', '').strip()
-    if not SQLITE_PATH and Path('/data').is_dir():
-        SQLITE_PATH = '/data/db.sqlite3'
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': SQLITE_PATH or (BASE_DIR / 'db.sqlite3'),
-        }
-    }
 
-if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
-    _db_options = DATABASES['default'].setdefault('OPTIONS', {})
-    _db_options.setdefault('connect_timeout', int(os.getenv('DB_CONNECT_TIMEOUT', '10')))
-    _sslmode = os.getenv('DB_SSLMODE', '').strip()
-    if _sslmode:
-        _db_options['sslmode'] = _sslmode
+if DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql':
+    from django.core.exceptions import ImproperlyConfigured
+
+    _scheme = DATABASE_URL.split('://', 1)[0] if DATABASE_URL else "(bo'sh)"
+    raise ImproperlyConfigured(
+        "FastPrava faqat PostgreSQL bilan ishlaydi, lekin DATABASE_URL sxemasi "
+        f"'{_scheme}' ({DATABASES['default']['ENGINE']}). DATABASE_URL "
+        "postgresql://USER:PASSWORD@HOST:5432/DBNAME bo'lishi kerak. Terminalda "
+        "o'rnatilgan DATABASE_URL .env dagidan ustun turadi - PowerShell'da "
+        "'Remove-Item Env:DATABASE_URL' bilan olib tashlang."
+    )
+
+_db_options = DATABASES['default'].setdefault('OPTIONS', {})
+_db_options.setdefault('connect_timeout', int(os.getenv('DB_CONNECT_TIMEOUT', '10')))
+_sslmode = os.getenv('DB_SSLMODE', '').strip()
+if _sslmode:
+    _db_options['sslmode'] = _sslmode
 
 AUTH_USER_MODEL = 'accounts.User'
 
