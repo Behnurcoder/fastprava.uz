@@ -5,7 +5,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth import update_session_auth_hash
 from django.utils import timezone
-from django.db import models
+from django.db import IntegrityError, models
 from django.db.models import Count, Avg, Q, Sum
 from .models import User, UserProfile, AdminPermission, AuditLog, UserRole
 from .serializers import (
@@ -190,6 +190,10 @@ class AdminActionsView(views.APIView):
         'reset_password': 'can_edit_users',
         'assign_tariff': 'can_manage_tariffs',
         'approve_user': 'can_edit_users',
+        'promote_to_admin': 'can_edit_users',
+        'demote_to_user': 'can_edit_users',
+        'promote_to_superadmin': 'can_edit_users',
+        'demote_superadmin': 'can_edit_users',
     }
 
     def post(self, request, pk, action):
@@ -254,6 +258,61 @@ class AdminActionsView(views.APIView):
                 details=f'Admin {target_user.username} superadmin tomonidan oddiy foydalanuvchiga qaytarildi.',
             )
             return Response({'role': 'USER', 'message': 'Admin oddiy foydalanuvchiga qaytarildi.'})
+
+        if action in ('promote_to_superadmin', 'demote_superadmin'):
+            # Superadmin roles may only be changed by a superadmin.
+            if not request.user.is_superadmin():
+                return Response(
+                    {'error': 'Faqat superadmin superadmin tayinlay oladi.'},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            if action == 'promote_to_superadmin':
+                if target_user.is_superadmin():
+                    return Response(
+                        {'role': 'SUPERADMIN', 'message': 'Foydalanuvchi allaqachon superadmin.'}
+                    )
+                target_user.role = UserRole.SUPERADMIN
+                target_user.is_staff = True
+                target_user.save(update_fields=['role', 'is_staff'])
+                AdminPermission.objects.get_or_create(user=target_user)
+                AuditLog.objects.create(
+                    actor=request.user,
+                    action='PROMOTE_SUPERADMIN',
+                    object_id=str(target_user.id),
+                    details=f'{target_user.username} superadmin qilib tayinlandi.',
+                )
+                return Response({
+                    'role': 'SUPERADMIN',
+                    'message': 'Foydalanuvchi superadmin qilib tayinlandi.',
+                })
+
+            # demote_superadmin
+            if not target_user.is_superadmin():
+                return Response(
+                    {'error': 'Faqat superadminni admin qilib qaytarish mumkin.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if target_user.id == request.user.id:
+                return Response(
+                    {'error': 'O‘zingizni superadminlikdan olib bo‘lmaydi.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            if User.objects.filter(role=UserRole.SUPERADMIN).count() <= 1:
+                return Response(
+                    {'error': 'Saytda kamida bitta superadmin qolishi shart.'},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+            target_user.role = UserRole.ADMIN
+            target_user.is_staff = True
+            target_user.save(update_fields=['role', 'is_staff'])
+            AuditLog.objects.create(
+                actor=request.user,
+                action='DEMOTE_SUPERADMIN',
+                object_id=str(target_user.id),
+                details=f'{target_user.username} superadminlikdan adminga qaytarildi.',
+            )
+            return Response({'role': 'ADMIN', 'message': 'Superadmin adminga qaytarildi.'})
 
         if action == 'approve_user':
             if target_user.role != UserRole.USER:
@@ -326,6 +385,12 @@ class AdminManagementViewSet(viewsets.ModelViewSet):
     serializer_class = UserSerializer
 
     def get_queryset(self):
+        # The list must also show superadmins so their role can be changed.
+        # Editing/deleting still only targets regular admins.
+        if getattr(self, 'action', None) == 'list':
+            return User.objects.filter(
+                role__in=[UserRole.ADMIN, UserRole.SUPERADMIN]
+            ).select_related('admin_permissions').order_by('-role', 'username')
         return User.objects.filter(role=UserRole.ADMIN).select_related('admin_permissions')
 
     def create(self, request, *args, **kwargs):

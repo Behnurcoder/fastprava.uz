@@ -12,7 +12,7 @@ import { SuperadminTelegramBot } from '../components/SuperadminTelegramBot';
 import {
   Shield, Server, Activity, Users, Settings, FileText, Plus,
   Search, Lock, CheckCircle2, XCircle, AlertTriangle, RefreshCw,
-  Key, Sparkles, Database, Clock, Pencil, Trash2, MessageSquare, Brain, CreditCard, Bot
+  Key, Sparkles, Database, Clock, Pencil, Trash2, MessageSquare, Brain, CreditCard, Bot, Crown
 } from 'lucide-react';
 
 export const SuperadminDashboardPage: React.FC = () => {
@@ -144,7 +144,14 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAuditLogs();
       alert(tx('Yangi Admin muvaffaqiyatli yaratildi va ruxsatlar biriktirildi!', 'Новый администратор создан, права назначены!', 'New admin created and permissions assigned!'));
     } catch (err: any) {
-      alert(err.response?.data?.error || tx('Admin yaratishda xatolik yuz berdi.', 'Ошибка создания администратора.', 'Could not create the admin.'));
+      const data = err.response?.data;
+      alert(
+        data?.error ||
+        data?.detail ||
+        (err.response?.status === 401
+          ? tx('Sessiya tugagan. Qayta kiring va qaytadan urinib ko‘ring.', 'Сессия истекла. Войдите снова.', 'Session expired. Please sign in again.')
+          : tx('Admin yaratishda xatolik yuz berdi.', 'Ошибка создания администратора.', 'Could not create the admin.'))
+      );
     }
   };
 
@@ -328,6 +335,37 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAuditLogs();
     } catch (err: any) {
       alert(err.response?.data?.error || tx('Admin qilib tayinlashda xatolik.', 'Ошибка назначения администратора.', 'Could not promote the user.'));
+    }
+  };
+
+  const handleChangeSuperadminRole = async (target: any, action: 'promote_to_superadmin' | 'demote_superadmin') => {
+    const promoting = action === 'promote_to_superadmin';
+    const label = target.first_name || target.username;
+    if (!confirm(tx(
+      promoting
+        ? `"${label}" foydalanuvchisini SUPERADMIN qilib tayinlaysizmi? U sayt va botni to'liq boshqara oladi.`
+        : `"${label}" superadminlikdan adminga qaytarilsinmi?`,
+      promoting
+        ? `Назначить "${label}" суперадминистратором?`
+        : `Понизить "${label}" до администратора?`,
+      promoting
+        ? `Promote "${label}" to superadmin?`
+        : `Demote "${label}" to admin?`,
+    ))) return;
+
+    try {
+      await apiClient.post(`/auth/users/${target.id}/${action}/`);
+      alert(tx(
+        promoting ? 'Foydalanuvchi superadmin qilib tayinlandi!' : 'Superadmin adminga qaytarildi!',
+        promoting ? 'Пользователь назначен суперадминистратором!' : 'Суперадминистратор понижен до администратора!',
+        promoting ? 'User promoted to superadmin!' : 'Superadmin demoted to admin!',
+      ));
+      loadUsers();
+      loadAdmins();
+      loadAuditLogs();
+    } catch (err: any) {
+      const data = err.response?.data;
+      alert(data?.error || data?.detail || tx('Rolni o‘zgartirishda xatolik.', 'Ошибка смены роли.', 'Could not change the role.'));
     }
   };
 
@@ -561,7 +599,14 @@ export const SuperadminDashboardPage: React.FC = () => {
                   return (
                     <tr key={adm.id} className="hover:bg-slate-50 transition">
                       <td className="py-3 px-4">
-                        <p className="font-bold text-slate-900">{adm.first_name} {adm.last_name}</p>
+                        <p className="font-bold text-slate-900">
+                          {adm.first_name} {adm.last_name}{' '}
+                          {adm.role === 'SUPERADMIN' && (
+                            <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700">
+                              <Crown className="h-2.5 w-2.5" /> Superadmin
+                            </span>
+                          )}
+                        </p>
                         <p className="text-[11px] text-slate-400">@{adm.username}</p>
                       </td>
                       <td className="py-3 px-4 text-slate-600">
@@ -594,26 +639,48 @@ export const SuperadminDashboardPage: React.FC = () => {
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="flex flex-wrap justify-end gap-1.5">
-                        <button
-                          onClick={() => openAdminEditor(adm)}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 transition inline-flex items-center gap-1"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          {tx('Ruxsat / Parol', 'Права / пароль', 'Permissions / password')}
-                        </button>
-                        <button
-                          onClick={() => handleToggleAdminStatus(adm.id, adm.is_active)}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 hover:bg-slate-100 transition"
-                        >
-                          {adm.is_active ? tx('Faolsizlantirish', 'Отключить', 'Disable') : tx('Faollashtirish', 'Активировать', 'Enable')}
-                        </button>
-                        <button
-                          onClick={() => handleDeleteAdmin(adm)}
-                          className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition inline-flex items-center gap-1"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          {tx('O‘chirish', 'Удалить', 'Delete')}
-                        </button>
+                          {adm.role === 'SUPERADMIN' ? (
+                            adm.id === user?.id ? (
+                              <span className="px-2 py-1 text-[10px] font-bold text-amber-600">{tx('Siz', 'Вы', 'You')}</span>
+                            ) : (
+                              <button
+                                onClick={() => void handleChangeSuperadminRole(adm, 'demote_superadmin')}
+                                className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50 transition"
+                              >
+                                {tx('Admin qilish', 'Сделать админом', 'Make admin')}
+                              </button>
+                            )
+                          ) : (
+                            <>
+                              <button
+                                onClick={() => void handleChangeSuperadminRole(adm, 'promote_to_superadmin')}
+                                className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-amber-200 text-amber-700 hover:bg-amber-50 transition inline-flex items-center gap-1"
+                              >
+                                <Crown className="w-3 h-3" />
+                                {tx('Superadmin qilish', 'Сделать суперадмином', 'Make superadmin')}
+                              </button>
+                              <button
+                                onClick={() => openAdminEditor(adm)}
+                                className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-indigo-200 text-indigo-700 hover:bg-indigo-50 transition inline-flex items-center gap-1"
+                              >
+                                <Pencil className="w-3 h-3" />
+                                {tx('Ruxsat / Parol', 'Права / пароль', 'Permissions / password')}
+                              </button>
+                              <button
+                                onClick={() => handleToggleAdminStatus(adm.id, adm.is_active)}
+                                className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-slate-200 hover:bg-slate-100 transition"
+                              >
+                                {adm.is_active ? tx('Faolsizlantirish', 'Отключить', 'Disable') : tx('Faollashtirish', 'Активировать', 'Enable')}
+                              </button>
+                              <button
+                                onClick={() => handleDeleteAdmin(adm)}
+                                className="px-2.5 py-1 text-[11px] font-bold rounded-lg border border-red-200 text-red-700 hover:bg-red-50 transition inline-flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                {tx('O‘chirish', 'Удалить', 'Delete')}
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -696,6 +763,14 @@ export const SuperadminDashboardPage: React.FC = () => {
                           >
                             <Shield className="w-3.5 h-3.5" />
                             Admin qilish
+                          </button>
+                          <button
+                            onClick={() => void handleChangeSuperadminRole(u, 'promote_to_superadmin')}
+                            title={tx('Foydalanuvchini superadmin qilib tayinlash', 'Назначить суперадминистратором', 'Promote to superadmin')}
+                            className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-bold rounded-lg bg-amber-500 text-white hover:bg-amber-600"
+                          >
+                            <Crown className="w-3.5 h-3.5" />
+                            Superadmin
                           </button>
                           <button
                             onClick={() => setSelectedUserForAction(u)}

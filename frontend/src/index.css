@@ -125,6 +125,76 @@ html, body, #root {
 .dark .text-indigo-700:not([class*="dark:text-"]),
 .dark .text-purple-700:not([class*="dark:text-"]) { color: #a5b4fc; }
 
+@keyframes fp-car-drive {
+  0%, 100% {
+    transform: translateY(0px) scale(1.03);
+  }
+  25% {
+    transform: translateY(-2px) scale(1.036);
+  }
+  50% {
+    transform: translateY(1px) scale(1.042);
+  }
+  75% {
+    transform: translateY(-1.5px) scale(1.035);
+  }
+}
+
+@keyframes fp-speed-streak {
+  0% {
+    transform: translateX(60px) translateY(-10px) scaleX(0.6);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateX(-220px) translateY(55px) scaleX(1.3);
+    opacity: 0;
+  }
+}
+
+@keyframes fp-road-dash {
+  0% {
+    transform: translateY(-40px) scale(0.85);
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateY(140px) scale(1.45);
+    opacity: 0;
+  }
+}
+
+@keyframes fp-headlight {
+  0%, 100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.08);
+  }
+}
+
+.animate-car-drive {
+  animation: fp-car-drive 2.4s ease-in-out infinite;
+}
+
+.animate-speed-streak {
+  animation: fp-speed-streak 1.3s linear infinite;
+}
+
+.animate-road-dash {
+  animation: fp-road-dash 1.1s linear infinite;
+}
+
+.animate-headlight {
+  animation: fp-headlight 1.8s ease-in-out infinite;
+}
+
 /* When the fixed maintenance banner is visible, the sticky navbar sticks
    below it instead of sliding underneath it. */
 .maintenance-banner-on .app-navbar {

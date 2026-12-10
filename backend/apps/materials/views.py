@@ -1,4 +1,7 @@
+import re
+
 from rest_framework import viewsets, status, views
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import action
@@ -8,6 +11,24 @@ from .serializers import LessonSerializer, RoadSignSerializer, PracticalVideoSer
 from apps.accounts.permissions import IsAdminOrSuperAdmin, HasGranularPermission
 from apps.attendance.models import Attendance
 from .excel_service import parse_and_validate_practical_videos_excel
+
+
+def _natural_key(value: str):
+    """Sort '1.2' before '1.10' (plain string sorting puts 1.10 first)."""
+    parts = re.split(r'(\d+)', str(value or ''))
+    return tuple(
+        (0, int(part)) if part.isdigit() else (1, part.lower())
+        for part in parts
+        if part
+    )
+
+
+class RoadSignPagination(PageNumberPagination):
+    """Show the whole catalogue on one page so the order is visible."""
+    page_size = 200
+    page_size_query_param = 'page_size'
+    max_page_size = 500
+
 
 class LessonViewSet(viewsets.ModelViewSet):
     serializer_class = LessonSerializer
@@ -71,6 +92,7 @@ class LessonViewSet(viewsets.ModelViewSet):
 
 class RoadSignViewSet(viewsets.ModelViewSet):
     serializer_class = RoadSignSerializer
+    pagination_class = RoadSignPagination
     required_permissions = {
         'create': 'can_manage_road_signs',
         'update': 'can_manage_road_signs',
@@ -96,7 +118,10 @@ class RoadSignViewSet(viewsets.ModelViewSet):
             qs = qs.filter(category=category)
         if search:
             qs = qs.filter(name_uz__icontains=search) | qs.filter(sign_number__icontains=search)
-        return qs
+        # The model's default ordering is plain string ordering, which puts
+        # 1.10 before 1.2. Sort by numeric parts so the catalogue goes
+        # 1.1, 1.2, 1.3, ... 1.10, 1.11 and so on.
+        return sorted(qs, key=lambda sign: (_natural_key(sign.sign_number), sign.id))
 
 class PracticalVideoViewSet(viewsets.ModelViewSet):
     serializer_class = PracticalVideoSerializer
