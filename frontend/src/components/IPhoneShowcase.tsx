@@ -10,13 +10,27 @@ import {
 // band built from flat segments that follow the rounded outline.
 const PHONE_W = 290;
 const PHONE_H = 606;
-const PHONE_D = 15;
+const PHONE_D = 32;
 const PHONE_R = 42;
 const CORNER_SEGMENTS = 7;
+// Cross-section of the band: rounded edges (dark) into a brushed flat side.
 const TITANIUM_BAND =
-  'linear-gradient(180deg,#1c1c1f 0%,#55555c 22%,#8b8b93 50%,#4a4a51 78%,#1a1a1d 100%)';
+  'linear-gradient(180deg,#141416 0%,#3d3d43 9%,#77777f 20%,#5d5d64 50%,#6f6f77 80%,#38383d 91%,#121214 100%)';
+
+// Light coming from the top-left, slightly in front of the phone.
+const LIGHT = (() => {
+  const v = [-0.5, -0.62, 0.6];
+  const len = Math.hypot(v[0], v[1], v[2]);
+  return v.map((c) => c / len);
+})();
+const HALF = (() => {
+  const v = [LIGHT[0], LIGHT[1], LIGHT[2] + 1];
+  const len = Math.hypot(v[0], v[1], v[2]);
+  return v.map((c) => c / len);
+})();
 
 type BandSegment = { x: number; y: number; length: number; angle: number };
+const DEG = Math.PI / 180;
 
 const buildBand = (): BandSegment[] => {
   const segments: BandSegment[] = [];
@@ -76,12 +90,16 @@ export const IPhoneShowcase: React.FC = () => {
     language === 'ru' ? ru : language === 'en' ? en : uz;
 
   const rotatorRef = useRef<HTMLDivElement>(null);
+  const shadeRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const glareRef = useRef<HTMLDivElement>(null);
+  const backGlareRef = useRef<HTMLDivElement>(null);
+  const shadowRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef({
     dragging: false,
     lastX: 0,
     lastY: 0,
     rotX: 4,
-    rotY: -14,
+    rotY: -18,
     velX: 0,
     velY: 0,
     resetting: false,
@@ -95,7 +113,7 @@ export const IPhoneShowcase: React.FC = () => {
       const s = dragRef.current;
       if (!s.dragging) {
         if (s.resetting) {
-          const targetY = Math.round(s.rotY / 360) * 360 - 12;
+          const targetY = Math.round(s.rotY / 360) * 360 - 16;
           s.rotY += (targetY - s.rotY) * 0.09;
           s.rotX += (4 - s.rotX) * 0.09;
           if (Math.abs(targetY - s.rotY) < 0.4 && Math.abs(4 - s.rotX) < 0.4) {
@@ -110,7 +128,7 @@ export const IPhoneShowcase: React.FC = () => {
 
           // ease back into the gentle idle sway
           if (Math.abs(s.velY) < 0.05 && Math.abs(s.velX) < 0.05) {
-            const baseY = Math.sin(t / 2800) * 16 - 12;
+            const baseY = Math.sin(t / 2800) * 15 - 16;
             const targetY = baseY + Math.round((s.rotY - baseY) / 360) * 360;
             const targetX = Math.cos(t / 3400) * 5 + 3;
             s.rotY += (targetY - s.rotY) * 0.035;
@@ -120,6 +138,47 @@ export const IPhoneShowcase: React.FC = () => {
       }
       if (rotatorRef.current) {
         rotatorRef.current.style.transform = `rotateX(${s.rotX.toFixed(2)}deg) rotateY(${s.rotY.toFixed(2)}deg)`;
+      }
+
+      // Lighting: shade every band segment by its outward normal, so the
+      // titanium edge catches the light as the phone turns.
+      const ca = Math.cos(s.rotX * DEG);
+      const sa = Math.sin(s.rotX * DEG);
+      const cb = Math.cos(s.rotY * DEG);
+      const sb = Math.sin(s.rotY * DEG);
+      const shade = (nx: number, ny: number, nz: number) => {
+        // CSS rotateX(a) rotateY(b): rotate by Y first, then by X
+        const x1 = nx * cb + nz * sb;
+        const z1 = -nx * sb + nz * cb;
+        const y2 = ny * ca - z1 * sa;
+        const z2 = ny * sa + z1 * ca;
+        const diffuse = Math.max(0, x1 * LIGHT[0] + y2 * LIGHT[1] + z2 * LIGHT[2]);
+        const spec = Math.max(0, x1 * HALF[0] + y2 * HALF[1] + z2 * HALF[2]) ** 24;
+        return 0.28 + 0.72 * diffuse + 0.9 * spec;
+      };
+      BAND_SEGMENTS.forEach((seg, i) => {
+        const el = shadeRefs.current[i];
+        if (!el) return;
+        const n = (seg.angle - 90) * DEG;
+        const light = shade(Math.cos(n), Math.sin(n), 0);
+        el.style.backgroundColor = light < 1
+          ? `rgba(0,0,0,${((1 - light) * 0.78).toFixed(3)})`
+          : `rgba(255,255,255,${Math.min(0.55, (light - 1) * 0.9).toFixed(3)})`;
+      });
+
+      // Glass reflections slide across the screen and the back as it turns.
+      const yaw = ((((s.rotY + 180) % 360) + 360) % 360) - 180;
+      if (glareRef.current) {
+        glareRef.current.style.transform = `translate3d(${(-yaw * 3.2 - 40).toFixed(1)}px, ${(s.rotX * 4).toFixed(1)}px, 0)`;
+        glareRef.current.style.opacity = (0.35 + 0.65 * Math.max(0, shade(0, 0, 1) - 0.28)).toFixed(3);
+      }
+      if (backGlareRef.current) {
+        const backYaw = yaw > 0 ? yaw - 180 : yaw + 180;
+        backGlareRef.current.style.transform = `translate3d(${(backYaw * 3.2 - 40).toFixed(1)}px, ${(s.rotX * 4).toFixed(1)}px, 0)`;
+      }
+      // Ground shadow narrows when the phone is seen edge-on.
+      if (shadowRef.current) {
+        shadowRef.current.style.transform = `scaleX(${(0.42 + 0.58 * Math.abs(cb)).toFixed(3)})`;
       }
       raf = requestAnimationFrame(loop);
     };
@@ -221,7 +280,16 @@ export const IPhoneShowcase: React.FC = () => {
                     background: TITANIUM_BAND,
                     transform: `rotateZ(${seg.angle}deg) rotateX(90deg)`,
                   }}
-                />
+                >
+                  <div
+                    ref={(el) => { shadeRefs.current[i] = el; }}
+                    className="absolute inset-0"
+                  />
+                  {/* antenna line, like the real band */}
+                  {(i === 0 || i === 2) && (
+                    <div className="absolute inset-y-0 left-[22%] w-[3px] bg-[#2a2a2e]/80" />
+                  )}
+                </div>
               ))}
 
               {/* side buttons, raised slightly above the band */}
@@ -230,9 +298,9 @@ export const IPhoneShowcase: React.FC = () => {
                   key={`btn-${i}`}
                   className="absolute rounded-[3px]"
                   style={{
-                    left: btn.side === 'left' ? -PHONE_D * 0.28 - (btn.flush ? 0.5 : 2.5) : PHONE_W - PHONE_D * 0.28 + (btn.flush ? 0.5 : 2.5),
+                    left: btn.side === 'left' ? -PHONE_D * 0.21 - (btn.flush ? 0.5 : 2.5) : PHONE_W - PHONE_D * 0.21 + (btn.flush ? 0.5 : 2.5),
                     top: btn.top,
-                    width: PHONE_D * 0.56,
+                    width: PHONE_D * 0.42,
                     height: btn.height,
                     background: btn.flush
                       ? 'linear-gradient(90deg,#3a3a40,#6c6c74,#3a3a40)'
@@ -351,7 +419,16 @@ export const IPhoneShowcase: React.FC = () => {
                   </div>
 
                   {/* glass glare */}
-                  <div className="pointer-events-none absolute inset-0 z-20" style={{ background: 'linear-gradient(125deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 32%)' }} />
+                  <div className="pointer-events-none absolute inset-0 z-40 overflow-hidden">
+                    <div
+                      ref={glareRef}
+                      className="absolute -inset-y-10 -left-[60%] w-[220%]"
+                      style={{
+                        background: 'linear-gradient(115deg, rgba(255,255,255,0) 36%, rgba(255,255,255,0.16) 44%, rgba(255,255,255,0.05) 50%, rgba(255,255,255,0) 58%)',
+                        willChange: 'transform, opacity',
+                      }}
+                    />
+                  </div>
                 </div>
                 </div>
               </div>
@@ -376,6 +453,14 @@ export const IPhoneShowcase: React.FC = () => {
               >
                 {/* soft diagonal sheen */}
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-black/30" />
+                <div
+                  ref={backGlareRef}
+                  className="pointer-events-none absolute -inset-y-10 -left-[60%] w-[220%]"
+                  style={{
+                    background: 'linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.09) 46%, rgba(255,255,255,0) 56%)',
+                    willChange: 'transform',
+                  }}
+                />
 
                 {/* full-width camera plateau */}
                 <div
@@ -440,7 +525,7 @@ export const IPhoneShowcase: React.FC = () => {
       </div>
 
       {/* ground shadow */}
-      <div className="mt-6 h-5 w-52 rounded-[50%] bg-slate-900/25 blur-md dark:bg-black/60" />
+      <div ref={shadowRef} className="mt-6 h-5 w-52 rounded-[50%] bg-slate-900/25 blur-md dark:bg-black/60" />
 
       {/* hint + reset */}
       <div className="mt-4 flex items-center gap-3">
