@@ -294,6 +294,7 @@ Docker bilan bog'liq xatolar:
 | `failed to compute cache key: requirements.txt not found` | build context noto'g'ri (masalan `deployment/`) | context = repo ildizi |
 | `failed to pull ... python:3.12-slim` | registry timeout | `--build-arg BASE_IMAGE=mirror.gcr.io/library/python:3.12-slim` yoki `python:3.12-slim` |
 | `required variable SECRET_KEY is missing` | `.env` fayl yo'q | ildiz `docker-compose.yml`ni ishlating yoki env qo'shing |
+| `could not translate host name "itc-db-..."` | Ilova konteyneri baza bilan bir Docker tarmog'ida emas (yoki baza hali ishga tushmagan) | Panelda bazaning **tashqi (public) host:port** qiymatini `DATABASE_URL` ga yozing yoki ilovani baza tarmog'iga ulang. Konteyner bazani `DB_WAIT_SECONDS` (90 s) kutadi va logda aniq sababni yozadi |
 | `ImproperlyConfigured: STATICFILES_DIRS` | `backend/static` image'ga tushmagan | `.dockerignore`da faqat `/static` (ildiz) chiqariladi |
 | Login 500: `no such table: accounts_user` | baza bo'sh / migratsiya qo'llanmagan | `docker-entrypoint.sh` + `wsgi.py` migratsiyani o'zi qo'llaydi — qayta deploy |
 | Panel "unhealthy" deydi | `/health` 404 yoki baza tayyor emas | `/health` `db` holatini ham qaytaradi (200/503) |
