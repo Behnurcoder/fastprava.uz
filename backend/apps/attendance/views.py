@@ -5,6 +5,7 @@ from rest_framework import viewsets, views, status
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from .models import Attendance
+from apps.settings_monitoring.utils import get_client_ip
 from .serializers import AttendanceSerializer
 from apps.accounts.permissions import IsAdminOrSuperAdmin, HasGranularPermission
 
@@ -45,7 +46,7 @@ class AttendanceHeartbeatView(views.APIView):
                 user=request.user,
                 session_date=today,
                 login_time=timezone.now(),
-                ip_address=request.META.get('REMOTE_ADDR')
+                ip_address=get_client_ip(request)
             )
 
         att.update_ping(seconds=60)

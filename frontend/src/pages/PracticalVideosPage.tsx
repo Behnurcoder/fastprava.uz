@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
-import { Play, Clock, Car, X } from 'lucide-react';
+import { Play, Clock, X } from 'lucide-react';
 import { MediaPlayer } from '../components/MediaPlayer';
 import { getImageSource } from '../utils/video';
 

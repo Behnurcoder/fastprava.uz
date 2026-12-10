@@ -16,6 +16,7 @@ from .permissions import IsSuperAdmin, IsAdminOrSuperAdmin, HasGranularPermissio
 from apps.tests_quiz.models import TestAttempt, Test, Question
 from apps.materials.models import Lesson, PracticalVideo, RoadSign, LessonProgress
 from apps.attendance.models import Attendance
+from apps.settings_monitoring.utils import get_client_ip
 from apps.subscriptions.models import UserSubscription, SubscriptionPlan, PlanCode
 
 class RegisterView(generics.CreateAPIView):
@@ -54,7 +55,7 @@ class LoginView(views.APIView):
             user=user,
             session_date=timezone.now().date(),
             login_time=timezone.now(),
-            ip_address=request.META.get('REMOTE_ADDR')
+            ip_address=get_client_ip(request)
         )
 
         return Response({

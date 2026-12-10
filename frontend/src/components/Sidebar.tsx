@@ -7,7 +7,7 @@ import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
   Award, BookOpen, ShieldCheck, Play, Clock, MessageSquare,
   Bot, User, Sparkles, LayoutDashboard, Shield, LogOut, Sun, Moon,
-  Globe, ChevronLeft, ChevronRight, Menu, X, Layers, AlertCircle, Bookmark
+  ChevronLeft, ChevronRight, Menu, X, Layers, AlertCircle, Bookmark
 } from 'lucide-react';
 
 export const Sidebar: React.FC = () => {

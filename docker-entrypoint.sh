@@ -99,6 +99,16 @@ if [ "$attempt" -gt 5 ]; then
 fi
 
 # ---------------------------------------------------------------------------
+# SQLite -> PostgreSQL: on the first start with DATABASE_URL, copy the data of
+# the old SQLite volume (SQLITE_PATH, default /app/data/db.sqlite3) into the
+# still-empty PostgreSQL database. It does nothing once PostgreSQL has users,
+# and never imports the bundled demo database. Disable with IMPORT_SQLITE=0.
+# ---------------------------------------------------------------------------
+if [ -n "${DATABASE_URL:-}" ] && [ "${IMPORT_SQLITE:-1}" != "0" ]; then
+  python manage.py import_sqlite --if-empty     || echo "[fastprava] WARNING: SQLite -> PostgreSQL import failed; see the log above"
+fi
+
+# ---------------------------------------------------------------------------
 # Telegram bot (long polling) — started once per container, supervised by a
 # tiny restart loop. The bot waits for a token (env or the superadmin panel),
 # so it starts even when the token is added later. Disable with

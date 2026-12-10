@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { Clock, Calendar, BookOpen, Award, CheckCircle2 } from 'lucide-react';
+import { Clock, Calendar, BookOpen, Award } from 'lucide-react';
 
 export const AttendancePage: React.FC = () => {
   const { user } = useAuth();

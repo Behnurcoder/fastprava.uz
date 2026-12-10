@@ -2,6 +2,7 @@ import time
 import json
 from django.utils.deprecation import MiddlewareMixin
 from .models import SystemMonitoring
+from .utils import get_client_ip
 
 class MonitoringAndAuditMiddleware(MiddlewareMixin):
     def process_request(self, request):
@@ -15,8 +16,8 @@ class MonitoringAndAuditMiddleware(MiddlewareMixin):
 
         # Only track /api/ endpoints to avoid cluttering static files
         if request.path.startswith('/api/'):
+            client_ip = get_client_ip(request)
             try:
-                client_ip = self.get_client_ip(request)
                 SystemMonitoring.objects.create(
                     response_time_ms=round(duration_ms, 2),
                     endpoint=request.path[:250],
@@ -37,10 +38,11 @@ class MonitoringAndAuditMiddleware(MiddlewareMixin):
                         details = f"Method: {request.method}, Path: {request.path}, Status: {response.status_code}"
                         AuditLog.objects.create(
                             actor=request.user,
-                            action=f"{request.method} {request.path}",
-                            model_name=request.path.split('/')[2] if len(request.path.split('/')) > 2 else 'API',
+                            # PostgreSQL enforces max_length (SQLite did not).
+                            action=f"{request.method} {request.path}"[:100],
+                            model_name=(request.path.split('/')[2] if len(request.path.split('/')) > 2 else 'API')[:100],
                             details=details,
-                            ip_address=self.get_client_ip(request)
+                            ip_address=client_ip
                         )
                     except Exception:
                         pass
@@ -50,11 +52,3 @@ class MonitoringAndAuditMiddleware(MiddlewareMixin):
     def process_exception(self, request, exception):
         request.error_message = str(exception)
         return None
-
-    def get_client_ip(self, request):
-        x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-        if x_forwarded_for:
-            ip = x_forwarded_for.split(',')[0].strip()
-        else:
-            ip = request.META.get('REMOTE_ADDR')
-        return ip

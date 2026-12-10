@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import apiClient, { API_BASE_URL } from '../api/client';
+import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
   LayoutDashboard, Users, Award, BookOpen, ShieldCheck, Play,
   Clock, MessageSquare, Download, Upload, Plus, Search, Trash2,
-  AlertCircle, AlertTriangle, X, Sparkles, Filter, Edit, Eye, CheckCircle2, Image as ImageIcon, Send
+  AlertTriangle, X, Filter, Edit, Eye, CheckCircle2, Image as ImageIcon, Send
 } from 'lucide-react';
 
 export const AdminDashboardPage: React.FC = () => {
@@ -321,7 +321,7 @@ export const AdminDashboardPage: React.FC = () => {
       setShowAddQuestionModal(true);
       loadTabData('tests');
       alert(tx('Test muvaffaqiyatli yaratildi!', 'Тест успешно создан!', 'Test created successfully!'));
-    } catch (err: any) {
+    } catch {
       alert(tx('Test yaratishda xatolik.', 'Ошибка создания теста.', 'Could not create the test.'));
     }
   };

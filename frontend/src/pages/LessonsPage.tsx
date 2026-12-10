@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { Play, CheckCircle2, Clock, BookOpen, X } from 'lucide-react';
+import { Play, CheckCircle2, Clock, X } from 'lucide-react';
 import { MediaPlayer } from '../components/MediaPlayer';
 import { getImageSource } from '../utils/video';
 

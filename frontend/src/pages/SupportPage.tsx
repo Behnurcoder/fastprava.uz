@@ -4,7 +4,7 @@ import apiClient from '../api/client';
 import { SupportImage } from '../components/SupportImage';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { MessageSquare, Send, Paperclip, CheckCircle2, Clock, XCircle, AlertCircle, Plus } from 'lucide-react';
+import { Send, Paperclip, Clock, AlertCircle, Plus } from 'lucide-react';
 
 export const SupportPage: React.FC = () => {
   const { user } = useAuth();
@@ -81,7 +81,7 @@ export const SupportPage: React.FC = () => {
       setAttachment(null);
       setSelectedTicket(res.data);
       setTickets((current) => [res.data, ...current.filter((ticket) => ticket.id !== res.data.id)]);
-    } catch (err: any) {
+    } catch {
       alert(t.support_error_send);
     } finally {
       setCreating(false);
@@ -105,7 +105,7 @@ export const SupportPage: React.FC = () => {
       const res = await apiClient.get(`/support/tickets/${selectedTicket.id}/`);
       setSelectedTicket(res.data);
       fetchTickets();
-    } catch (err: any) {
+    } catch {
       alert(t.support_error_reply);
     } finally {
       setReplying(false);

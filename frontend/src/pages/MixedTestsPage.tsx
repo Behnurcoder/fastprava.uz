@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { Sparkles, Clock, HelpCircle, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Clock, HelpCircle, ArrowRight, ShieldCheck } from 'lucide-react';
 
 export const MixedTestsPage: React.FC = () => {
   const { user } = useAuth();

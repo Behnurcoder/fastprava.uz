@@ -86,8 +86,12 @@ if not SECRET_KEY:
         BASE_DIR.parent / '.secret_key',           # repo / container root
     ])
 
-# Har qanday domendan kirishga ruxsat (hosting uchun).
-ALLOWED_HOSTS = ["*"]
+# ALLOWED_HOSTS env'dan o'qiladi (vergul bilan). Bo'sh bo'lsa - barcha hostlar.
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.getenv('ALLOWED_HOSTS', '*').split(',')
+    if host.strip()
+] or ['*']
 
 # Hosts allowed to send unsafe requests (forms/panel) over HTTPS.
 CSRF_TRUSTED_ORIGINS = [
@@ -154,42 +158,56 @@ TEMPLATES = [
 
 WSGI_APPLICATION = 'fastprava_core.wsgi.application'
 
-# Database configuration: PostgreSQL with automatic SQLite3 fallback
-DATABASE_URL = os.getenv('DATABASE_URL')
+# ---------------------------------------------------------------------------
+# Database: PostgreSQL
+# ---------------------------------------------------------------------------
+# Production uses PostgreSQL through DATABASE_URL, e.g.
+#   postgresql://user:password@host:5432/dbname
+# DB_ENGINE=django.db.backends.postgresql with DB_NAME/DB_USER/... also works.
+# SQLite is only a fallback for local development when neither is set.
+DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '60'))
+DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
+DB_ENGINE = os.getenv('DB_ENGINE', '').strip()
+
 if DATABASE_URL:
     DATABASES = {
-        'default': dj_database_url.config(
-            default=DATABASE_URL,
-            conn_max_age=600,
+        'default': dj_database_url.parse(
+            DATABASE_URL,
+            conn_max_age=DB_CONN_MAX_AGE,
             conn_health_checks=True,
         )
     }
+elif 'postgresql' in DB_ENGINE:
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.postgresql',
+            'NAME': os.getenv('DB_NAME', 'fastprava_db'),
+            'USER': os.getenv('DB_USER', 'postgres'),
+            'PASSWORD': os.getenv('DB_PASSWORD', ''),
+            'HOST': os.getenv('DB_HOST', 'localhost'),
+            'PORT': os.getenv('DB_PORT', '5432'),
+            'CONN_MAX_AGE': DB_CONN_MAX_AGE,
+            'CONN_HEALTH_CHECKS': True,
+        }
+    }
 else:
-    DB_ENGINE = os.getenv('DB_ENGINE', 'django.db.backends.sqlite3')
-    if 'postgresql' in DB_ENGINE:
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.postgresql',
-                'NAME': os.getenv('DB_NAME', 'fastprava_db'),
-                'USER': os.getenv('DB_USER', 'postgres'),
-                'PASSWORD': os.getenv('DB_PASSWORD', 'postgres'),
-                'HOST': os.getenv('DB_HOST', 'localhost'),
-                'PORT': os.getenv('DB_PORT', '5432'),
-            }
+    # Local development fallback. SQLITE_PATH can point at another file.
+    SQLITE_PATH = os.getenv('SQLITE_PATH', '').strip()
+    if not SQLITE_PATH and Path('/data').is_dir():
+        SQLITE_PATH = '/data/db.sqlite3'
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': SQLITE_PATH or (BASE_DIR / 'db.sqlite3'),
         }
-    else:
-        # SQLITE_PATH lets hosting panels/Docker point the database at a
-        # writable persistent volume. If /data exists (mounted volume), use
-        # /data/db.sqlite3 automatically; otherwise fall back to backend/db.sqlite3.
-        SQLITE_PATH = os.getenv('SQLITE_PATH', '').strip()
-        if not SQLITE_PATH and Path('/data').is_dir():
-            SQLITE_PATH = '/data/db.sqlite3'
-        DATABASES = {
-            'default': {
-                'ENGINE': 'django.db.backends.sqlite3',
-                'NAME': SQLITE_PATH or (BASE_DIR / 'db.sqlite3'),
-            }
-        }
+    }
+
+if DATABASES['default']['ENGINE'] == 'django.db.backends.postgresql':
+    _db_options = DATABASES['default'].setdefault('OPTIONS', {})
+    _db_options.setdefault('connect_timeout', int(os.getenv('DB_CONNECT_TIMEOUT', '10')))
+    _sslmode = os.getenv('DB_SSLMODE', '').strip()
+    if _sslmode:
+        _db_options['sslmode'] = _sslmode
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -237,6 +255,14 @@ SIMPLE_JWT = {
 
 CORS_ALLOW_ALL_ORIGINS = True
 CORS_ALLOW_CREDENTIALS = True
+
+# HTTPS behind the hosting reverse proxy.
+SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+_secure_cookies = os.getenv('SECURE_COOKIES', '' if DEBUG else '1').lower() in ('1', 'true', 'yes', 'on')
+SESSION_COOKIE_SECURE = _secure_cookies
+CSRF_COOKIE_SECURE = _secure_cookies
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'SAMEORIGIN'
 
 LANGUAGE_CODE = 'uz'
 TIME_ZONE = 'Asia/Tashkent'

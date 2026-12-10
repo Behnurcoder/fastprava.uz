@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Check, Sparkles, Shield, Award, ArrowRight } from 'lucide-react';
+import { Check, Shield, ArrowRight } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 
 export const TariffsPage: React.FC = () => {

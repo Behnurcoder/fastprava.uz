@@ -4,9 +4,9 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
-  Award, CheckCircle2, ShieldCheck, ArrowRight, BookOpen,
-  Bot, Sparkles, Play, HelpCircle, Phone, Mail, MapPin,
-  ChevronDown, ChevronUp, Layers, Check, Send, Globe, Zap, FileText,
+  CheckCircle2, ShieldCheck, ArrowRight, BookOpen,
+  Sparkles, Play, HelpCircle, Phone, Mail, MapPin,
+  ChevronDown, ChevronUp, Layers, Check, Send, Zap, FileText,
   Download, Smartphone, WifiOff
 } from 'lucide-react';
 import { IPhoneShowcase } from '../components/IPhoneShowcase';

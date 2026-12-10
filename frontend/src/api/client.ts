@@ -59,7 +59,7 @@ apiClient.interceptors.response.use(
           localStorage.setItem('fastprava_access_token', newAccess);
           originalRequest.headers.Authorization = `Bearer ${newAccess}`;
           return apiClient(originalRequest);
-        } catch (refreshErr) {
+        } catch {
           localStorage.removeItem('fastprava_access_token');
           localStorage.removeItem('fastprava_refresh_token');
           localStorage.removeItem('fastprava_user');

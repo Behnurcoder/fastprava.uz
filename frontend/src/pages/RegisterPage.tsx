@@ -4,7 +4,7 @@ import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { PasswordInput } from '../components/PasswordInput';
 import { isStrongPassword } from '../utils/passwordStrength';
-import { Car, Lock, User, Phone, Mail, Award, AlertCircle, ArrowRight } from 'lucide-react';
+import { Car, User, Mail, AlertCircle, ArrowRight } from 'lucide-react';
 
 export const RegisterPage: React.FC = () => {
   const { t } = useLanguage();

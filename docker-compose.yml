@@ -23,16 +23,24 @@ services:
       DEBUG: "False"
       ALLOWED_HOSTS: "*"
       CSRF_TRUSTED_ORIGINS: "https://fastprava-uz.itc-host.uz"
-      # SQLite on a named volume: survives rebuilds and stays writable even
-      # when the app directory is mounted read-only by the panel.
+      # PostgreSQL: set DATABASE_URL in the panel, e.g.
+      #   postgresql://USER:PASSWORD@HOST:5432/DBNAME
+      # On the first start the old SQLite data (SQLITE_PATH) is copied into the
+      # empty PostgreSQL database automatically (IMPORT_SQLITE=0 disables it).
+      DATABASE_URL: "${DATABASE_URL:-}"
+      DB_SSLMODE: "${DB_SSLMODE:-}"
+      IMPORT_SQLITE: "${IMPORT_SQLITE:-1}"
+      # Old SQLite database on the named volume: the import source, and the
+      # fallback database when DATABASE_URL is empty.
       SQLITE_PATH: "/app/data/db.sqlite3"
       # Seed demo content is NEVER restored automatically - deleted users,
       # lessons and signs must stay deleted after a redeploy.
       # Set RESTORE_SEED_DB: "1" only for a brand new install.
       RESTORE_SEED_DB: "0"
       # Optional recovery: (re)create this superadmin on every startup.
-      # BOOTSTRAP_SUPERADMIN_USERNAME: "superadmin"
-      # BOOTSTRAP_SUPERADMIN_PASSWORD: "change-me-in-panel"
+      BOOTSTRAP_SUPERADMIN_USERNAME: "${BOOTSTRAP_SUPERADMIN_USERNAME:-}"
+      BOOTSTRAP_SUPERADMIN_PASSWORD: "${BOOTSTRAP_SUPERADMIN_PASSWORD:-}"
+      SECRET_KEY: "${SECRET_KEY:-}"
       # AUTO_MIGRATE: "1"
       # Telegram bot (long polling). The bot starts automatically when the
       # token is present. Create the bot with @BotFather and paste the token.

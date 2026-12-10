@@ -2,7 +2,7 @@ import React, { useEffect, useState, useRef } from 'react';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
-import { Bot, Send, Sparkles, AlertCircle, User, CheckCircle2, RotateCcw } from 'lucide-react';
+import { Bot, Send, Sparkles, AlertCircle, User, RotateCcw } from 'lucide-react';
 
 export const AIAssistantPage: React.FC = () => {
   const { user } = useAuth();

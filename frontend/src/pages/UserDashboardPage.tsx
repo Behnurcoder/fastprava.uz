@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 import {
-  Car, Award, CheckCircle2, XCircle, Clock, BookOpen, ShieldCheck,
+  Award, XCircle, Clock, BookOpen, ShieldCheck,
   Play, MessageSquare, Bot, User, Sparkles, TrendingUp, ArrowRight
 } from 'lucide-react';
 

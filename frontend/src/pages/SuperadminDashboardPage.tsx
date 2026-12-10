@@ -11,8 +11,8 @@ import { SuperadminTariffsManager } from '../components/SuperadminTariffsManager
 import { SuperadminTelegramBot } from '../components/SuperadminTelegramBot';
 import {
   Shield, Server, Activity, Users, Settings, FileText, Plus,
-  Search, Lock, CheckCircle2, XCircle, AlertTriangle, RefreshCw,
-  Key, Sparkles, Database, Clock, Pencil, Trash2, MessageSquare, Brain, CreditCard, Bot, Crown
+  Search, CheckCircle2, XCircle, AlertTriangle, RefreshCw,
+  Key, Database, Clock, Pencil, Trash2, MessageSquare, Brain, CreditCard, Bot, Crown
 } from 'lucide-react';
 
 export const SuperadminDashboardPage: React.FC = () => {

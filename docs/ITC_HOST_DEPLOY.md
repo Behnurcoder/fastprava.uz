@@ -55,19 +55,30 @@ python -c "import secrets; print(secrets.token_urlsafe(64))"
 
 > Agar `SECRET_KEY` env o'rnatilmagan bo'lsa, ilova `backend/.secret_key` faylida barqaror kalit yaratib saqlaydi. Bu restartdan keyin tokenlar va sessiyalar buzilmasligi uchun kerak. Bu fayl GitHubga qo'shilmaydi.
 
-### Ma'lumotlar bazasi
+### Ma'lumotlar bazasi — PostgreSQL
 
-Variant A — SQLite (eng oddiy, kichik loyiha uchun):
-
-```env
-# DATABASE_URL yozilmasa, avtomatik SQLite ishlatiladi
-```
-
-Variant B — PostgreSQL (hostingda mavjud bo'lsa tavsiya etiladi):
+Asosiy baza PostgreSQL. Panelda `DATABASE_URL` ni o'rnating:
 
 ```env
 DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME
+# Hosting SSL talab qilsa:
+# DB_SSLMODE=require
 ```
+
+**SQLite'dan PostgreSQL'ga o'tish (bir martalik, avtomatik):**
+`DATABASE_URL` qo'yilgandan keyingi birinchi deployda konteyner migratsiyalarni
+bajaradi va eski SQLite bazadagi (`SQLITE_PATH`, odatda `/app/data/db.sqlite3`)
+barcha ma'lumotlarni hali bo'sh PostgreSQL bazaga ko'chiradi. PostgreSQL'da
+foydalanuvchilar paydo bo'lgach, import boshqa ishlamaydi. O'chirish: `IMPORT_SQLITE=0`.
+
+Qo'lda ko'chirish (terminal bo'lsa):
+
+```bash
+python manage.py migrate
+python manage.py import_sqlite /yol/db.sqlite3
+```
+
+`DATABASE_URL` bo'lmasa, faqat lokal ishlab chiqish uchun SQLite ishlatiladi.
 
 ---
 

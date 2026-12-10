@@ -9,7 +9,7 @@
 ### Backend
 - **Python 3.12+ & Django 5.x**
 - **Django REST Framework (DRF)**
-- **PostgreSQL / SQLite** (PostgreSQL tayyor, avtomatik fallback bilan)
+- **PostgreSQL** (asosiy baza; SQLite faqat lokal ishlab chiqish uchun)
 - **SimpleJWT (JWT Authentication)**
 - **OpenPyXL** (Excel XLSX import va shablonlar eksporti)
 - **Celery & Redis** (Fon vazifalari uchun)

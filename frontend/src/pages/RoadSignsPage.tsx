@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
-import { Search, Shield, X, Info } from 'lucide-react';
+import { Search, Shield, X } from 'lucide-react';
 
 export const RoadSignsPage: React.FC = () => {
   const { t, language } = useLanguage();
