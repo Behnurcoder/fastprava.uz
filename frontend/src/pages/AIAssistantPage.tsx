@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { toast } from '../components/Toast';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -77,7 +78,7 @@ export const AIAssistantPage: React.FC = () => {
       setQuotaInfo(`${t.ai_quota}: ${res.data.remaining_requests}`);
     } catch (err: any) {
       const errorMsg = err.response?.data?.error || t.ai_error;
-      alert(errorMsg);
+      toast(errorMsg);
     } finally {
       setSending(false);
     }

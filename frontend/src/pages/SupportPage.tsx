@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { toast } from '../components/Toast';
 import { useLocation, useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { SupportImage } from '../components/SupportImage';
@@ -82,7 +83,7 @@ export const SupportPage: React.FC = () => {
       setSelectedTicket(res.data);
       setTickets((current) => [res.data, ...current.filter((ticket) => ticket.id !== res.data.id)]);
     } catch {
-      alert(t.support_error_send);
+      toast(t.support_error_send);
     } finally {
       setCreating(false);
     }
@@ -106,7 +107,7 @@ export const SupportPage: React.FC = () => {
       setSelectedTicket(res.data);
       fetchTickets();
     } catch {
-      alert(t.support_error_reply);
+      toast(t.support_error_reply);
     } finally {
       setReplying(false);
     }

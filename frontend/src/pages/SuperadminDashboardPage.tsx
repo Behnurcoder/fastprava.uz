@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { toast } from '../components/Toast';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -142,10 +143,10 @@ export const SuperadminDashboardPage: React.FC = () => {
       });
       loadAdmins();
       loadAuditLogs();
-      alert(tx('Yangi Admin muvaffaqiyatli yaratildi va ruxsatlar biriktirildi!', 'Новый администратор создан, права назначены!', 'New admin created and permissions assigned!'));
+      toast(tx('Yangi Admin muvaffaqiyatli yaratildi va ruxsatlar biriktirildi!', 'Новый администратор создан, права назначены!', 'New admin created and permissions assigned!'));
     } catch (err: any) {
       const data = err.response?.data;
-      alert(
+      toast(
         data?.error ||
         data?.detail ||
         (err.response?.status === 401
@@ -161,7 +162,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAdmins();
       loadAuditLogs();
     } catch {
-      alert(tx("Admin holatini o'zgartirishda xatolik.", 'Ошибка изменения статуса администратора.', 'Could not change admin status.'));
+      toast(tx("Admin holatini o'zgartirishda xatolik.", 'Ошибка изменения статуса администратора.', 'Could not change admin status.'));
     }
   };
 
@@ -187,7 +188,7 @@ export const SuperadminDashboardPage: React.FC = () => {
 
     const password = adminEditForm.password.trim();
     if (password && password.length < 6) {
-      alert(tx('Yangi parol kamida 6 belgidan iborat bo‘lishi kerak.', 'Новый пароль должен содержать минимум 6 символов.', 'The new password must contain at least 6 characters.'));
+      toast(tx('Yangi parol kamida 6 belgidan iborat bo‘lishi kerak.', 'Новый пароль должен содержать минимум 6 символов.', 'The new password must contain at least 6 characters.'));
       return;
     }
 
@@ -200,9 +201,9 @@ export const SuperadminDashboardPage: React.FC = () => {
       setAdminEditForm({ password: '', permissions: { ...adminEditForm.permissions, ...Object.fromEntries(Object.keys(adminEditForm.permissions).map((key) => [key, false])) } as typeof adminEditForm.permissions });
       loadAdmins();
       loadAuditLogs();
-      alert(tx('Admin ma’lumotlari muvaffaqiyatli yangilandi.', 'Данные администратора успешно обновлены.', 'Admin details updated successfully.'));
+      toast(tx('Admin ma’lumotlari muvaffaqiyatli yangilandi.', 'Данные администратора успешно обновлены.', 'Admin details updated successfully.'));
     } catch (err: any) {
-      alert(err.response?.data?.error || tx('Admin ma’lumotlarini yangilashda xatolik.', 'Ошибка обновления данных администратора.', 'Could not update admin details.'));
+      toast(err.response?.data?.error || tx('Admin ma’lumotlarini yangilashda xatolik.', 'Ошибка обновления данных администратора.', 'Could not update admin details.'));
     }
   };
 
@@ -218,9 +219,9 @@ export const SuperadminDashboardPage: React.FC = () => {
       await apiClient.delete(`/auth/admins/${admin.id}/`);
       loadAdmins();
       loadAuditLogs();
-      alert(tx('Admin o‘chirildi.', 'Администратор удалён.', 'Admin deleted.'));
+      toast(tx('Admin o‘chirildi.', 'Администратор удалён.', 'Admin deleted.'));
     } catch (err: any) {
-      alert(err.response?.data?.error || tx('Adminni o‘chirishda xatolik.', 'Ошибка удаления администратора.', 'Could not delete the admin.'));
+      toast(err.response?.data?.error || tx('Adminni o‘chirishda xatolik.', 'Ошибка удаления администратора.', 'Could not delete the admin.'));
     }
   };
 
@@ -313,9 +314,9 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAuditLogs();
       setSelectedUserForAction(null);
       setNewPasswordInput('');
-      alert(tx('Amal muvaffaqiyatli bajarildi!', 'Действие успешно выполнено!', 'Action completed successfully!'));
+      toast(tx('Amal muvaffaqiyatli bajarildi!', 'Действие успешно выполнено!', 'Action completed successfully!'));
     } catch (err: any) {
-      alert(err.response?.data?.error || tx('Amalda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'));
+      toast(err.response?.data?.error || tx('Amalda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'));
     }
   };
 
@@ -329,12 +330,12 @@ export const SuperadminDashboardPage: React.FC = () => {
 
     try {
       await apiClient.post(`/auth/users/${target.id}/promote_to_admin/`);
-      alert(tx('Foydalanuvchi admin qilib tayinlandi!', 'Пользователь назначен администратором!', 'User promoted to admin!'));
+      toast(tx('Foydalanuvchi admin qilib tayinlandi!', 'Пользователь назначен администратором!', 'User promoted to admin!'));
       loadUsers();
       loadAdmins();
       loadAuditLogs();
     } catch (err: any) {
-      alert(err.response?.data?.error || tx('Admin qilib tayinlashda xatolik.', 'Ошибка назначения администратора.', 'Could not promote the user.'));
+      toast(err.response?.data?.error || tx('Admin qilib tayinlashda xatolik.', 'Ошибка назначения администратора.', 'Could not promote the user.'));
     }
   };
 
@@ -355,7 +356,7 @@ export const SuperadminDashboardPage: React.FC = () => {
 
     try {
       await apiClient.post(`/auth/users/${target.id}/${action}/`);
-      alert(tx(
+      toast(tx(
         promoting ? 'Foydalanuvchi superadmin qilib tayinlandi!' : 'Superadmin adminga qaytarildi!',
         promoting ? 'Пользователь назначен суперадминистратором!' : 'Суперадминистратор понижен до администратора!',
         promoting ? 'User promoted to superadmin!' : 'Superadmin demoted to admin!',
@@ -365,7 +366,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAuditLogs();
     } catch (err: any) {
       const data = err.response?.data;
-      alert(data?.error || data?.detail || tx('Rolni o‘zgartirishda xatolik.', 'Ошибка смены роли.', 'Could not change the role.'));
+      toast(data?.error || data?.detail || tx('Rolni o‘zgartirishda xatolik.', 'Ошибка смены роли.', 'Could not change the role.'));
     }
   };
 
@@ -382,7 +383,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadUsers();
       loadAuditLogs();
     } catch (err: any) {
-      alert(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'));
+      toast(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'));
     }
   };
 

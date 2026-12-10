@@ -13,6 +13,7 @@ import { MaintenanceBanner } from './components/MaintenanceBanner';
 import { SiteNotifications } from './components/SiteNotifications';
 import { UpdateChecker } from './components/UpdateChecker';
 import { PageLoader } from './components/PageLoader';
+import { ToastHost } from './components/Toast';
 import { ArrowLeft } from 'lucide-react';
 
 // Pages. The home and login pages are in the main bundle (first paint); every
@@ -173,6 +174,7 @@ export const App: React.FC = () => {
             <ScrollToTop />
             <UpdateChecker />
             <PageNavigationLoader />
+            <ToastHost />
             <Layout>
               <Suspense fallback={<PageLoader />}>
               <Routes>

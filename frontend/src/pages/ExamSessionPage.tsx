@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { toast } from '../components/Toast';
 import { useParams, useNavigate } from 'react-router-dom';
 import apiClient from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
@@ -137,7 +138,7 @@ export const ExamSessionPage: React.FC = () => {
         },
       }));
     } catch (err: any) {
-      alert(err.response?.data?.error || t.answer_check_error);
+      toast(err.response?.data?.error || t.answer_check_error);
     } finally {
       setSubmittingAnswer(false);
     }
@@ -174,7 +175,7 @@ export const ExamSessionPage: React.FC = () => {
       setFinishResult(res.data);
       setIsFinished(true);
     } catch (err: any) {
-      alert(err.response?.data?.error || t.finish_error);
+      toast(err.response?.data?.error || t.finish_error);
     }
   };
 

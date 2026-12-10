@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { toast } from '../components/Toast';
 import apiClient from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -252,7 +253,7 @@ export const AdminDashboardPage: React.FC = () => {
       link.remove();
       URL.revokeObjectURL(blobUrl);
     } catch {
-      alert(tx('Excel shablonini yuklab bo‘lmadi. Qayta tizimga kiring va urinib ko‘ring.', 'Не удалось скачать шаблон Excel. Войдите в систему и попробуйте снова.', 'Could not download the Excel template. Please sign in again and retry.'));
+      toast(tx('Excel shablonini yuklab bo‘lmadi. Qayta tizimga kiring va urinib ko‘ring.', 'Не удалось скачать шаблон Excel. Войдите в систему и попробуйте снова.', 'Could not download the Excel template. Please sign in again and retry.'));
     }
   };
 
@@ -279,7 +280,7 @@ export const AdminDashboardPage: React.FC = () => {
       });
       setImportResult(res.data);
       if (!dryRun && res.data.success) {
-        alert(res.data.message || tx('Import muvaffaqiyatli yakunlandi!', 'Импорт успешно завершён!', 'Import completed successfully!'));
+        toast(res.data.message || tx('Import muvaffaqiyatli yakunlandi!', 'Импорт успешно завершён!', 'Import completed successfully!'));
         setShowImportModal(false);
         setImportFile(null);
         setImportResult(null);
@@ -304,7 +305,7 @@ export const AdminDashboardPage: React.FC = () => {
         resetTestForm();
         setShowCreateTestModal(false);
         loadTabData('tests');
-        alert(tx('Test tahrirlandi!', 'Тест обновлён!', 'Test updated!'));
+        toast(tx('Test tahrirlandi!', 'Тест обновлён!', 'Test updated!'));
         return;
       }
       if (!payload.category) delete payload.category;
@@ -320,9 +321,9 @@ export const AdminDashboardPage: React.FC = () => {
       }));
       setShowAddQuestionModal(true);
       loadTabData('tests');
-      alert(tx('Test muvaffaqiyatli yaratildi!', 'Тест успешно создан!', 'Test created successfully!'));
+      toast(tx('Test muvaffaqiyatli yaratildi!', 'Тест успешно создан!', 'Test created successfully!'));
     } catch {
-      alert(tx('Test yaratishda xatolik.', 'Ошибка создания теста.', 'Could not create the test.'));
+      toast(tx('Test yaratishda xatolik.', 'Ошибка создания теста.', 'Could not create the test.'));
     }
   };
 
@@ -333,7 +334,7 @@ export const AdminDashboardPage: React.FC = () => {
       await apiClient.delete(`/tests/tests/${testId}/`);
       loadTabData('tests');
     } catch {
-      alert(tx("O'chirishda xatolik yuz berdi.", 'Ошибка удаления.', 'Could not delete it.'));
+      toast(tx("O'chirishda xatolik yuz berdi.", 'Ошибка удаления.', 'Could not delete it.'));
     }
   };
 
@@ -480,11 +481,11 @@ export const AdminDashboardPage: React.FC = () => {
       if (savedQuestion) {
         setQuestionPreview({ ...savedQuestion, image: savedQuestion.image || null });
       }
-      alert(wasEditing
+      toast(wasEditing
         ? tx("Savol tahrirlandi!", 'Вопрос обновлён!', 'Question updated!')
         : tx("Yangi savol muvaffaqiyatli qo'shildi!", 'Новый вопрос успешно добавлен!', 'New question added successfully!'));
     } catch {
-      alert(editingQuestion
+      toast(editingQuestion
         ? tx("Savolni saqlashda xatolik.", 'Ошибка при сохранении вопроса.', 'Could not save the question.')
         : tx("Savol qo'shishda xatolik.", 'Ошибка добавления вопроса.', 'Could not add the question.'));
     }
@@ -498,7 +499,7 @@ export const AdminDashboardPage: React.FC = () => {
       loadTabData('tests');
       if (testDetail) openTestDetail(testDetail);
     } catch {
-      alert("O'chirishda xatolik.");
+      toast("O'chirishda xatolik.");
     }
   };
 
@@ -509,7 +510,7 @@ export const AdminDashboardPage: React.FC = () => {
       lessonForm.video_url.trim() || lessonVideoFile || editingLesson?.video_file || editingLesson?.video_url
     );
     if (!hasVideo) {
-      alert(tx(
+      toast(tx(
         "Video havolasini kiriting yoki video fayl yuklang.",
         'Введите ссылку на видео или загрузите видеофайл.',
         'Enter a video link or upload a video file.'
@@ -528,7 +529,7 @@ export const AdminDashboardPage: React.FC = () => {
         setLessonVideoFile(null);
         setLessonCoverFile(null);
         loadTabData('lessons');
-        alert(tx('Darslik tahrirlandi!', 'Урок обновлён!', 'Lesson updated!'));
+        toast(tx('Darslik tahrirlandi!', 'Урок обновлён!', 'Lesson updated!'));
         return;
       }
       await apiClient.post('/materials/lessons/', payload, config);
@@ -536,9 +537,9 @@ export const AdminDashboardPage: React.FC = () => {
       setLessonVideoFile(null);
       setLessonCoverFile(null);
       loadTabData('lessons');
-      alert(tx("Video darslik qo'shildi!", 'Видеоурок добавлен!', 'Video lesson added!'));
+      toast(tx("Video darslik qo'shildi!", 'Видеоурок добавлен!', 'Video lesson added!'));
     } catch {
-      alert(tx("Darslik qo'shishda xatolik.", 'Ошибка добавления урока.', 'Could not add the lesson.'));
+      toast(tx("Darslik qo'shishda xatolik.", 'Ошибка добавления урока.', 'Could not add the lesson.'));
     }
   };
 
@@ -549,7 +550,7 @@ export const AdminDashboardPage: React.FC = () => {
       await apiClient.delete(`/materials/lessons/${lessonId}/`);
       loadTabData('lessons');
     } catch {
-      alert("O'chirishda xatolik.");
+      toast("O'chirishda xatolik.");
     }
   };
 
@@ -582,16 +583,16 @@ export const AdminDashboardPage: React.FC = () => {
         setShowCreateSignModal(false);
         setSignImageFile(null);
         loadTabData('signs');
-        alert(tx("Yo'l belgisi tahrirlandi!", 'Знак обновлён!', 'Road sign updated!'));
+        toast(tx("Yo'l belgisi tahrirlandi!", 'Знак обновлён!', 'Road sign updated!'));
         return;
       }
       await apiClient.post('/materials/road-signs/', payload, config);
       setShowCreateSignModal(false);
       setSignImageFile(null);
       loadTabData('signs');
-      alert(tx("Yo'l belgisi qo'shildi!", 'Дорожный знак добавлен!', 'Road sign added!'));
+      toast(tx("Yo'l belgisi qo'shildi!", 'Дорожный знак добавлен!', 'Road sign added!'));
     } catch {
-      alert(tx("Belgi qo'shishda xatolik.", 'Ошибка добавления знака.', 'Could not add the sign.'));
+      toast(tx("Belgi qo'shishda xatolik.", 'Ошибка добавления знака.', 'Could not add the sign.'));
     }
   };
 
@@ -602,7 +603,7 @@ export const AdminDashboardPage: React.FC = () => {
       await apiClient.delete(`/materials/road-signs/${signId}/`);
       loadTabData('signs');
     } catch {
-      alert("O'chirishda xatolik.");
+      toast("O'chirishda xatolik.");
     }
   };
 
@@ -627,7 +628,7 @@ export const AdminDashboardPage: React.FC = () => {
       practicalForm.video_url.trim() || practicalVideoFile || editingPractical?.video_file || editingPractical?.video_url
     );
     if (!hasVideo) {
-      alert(tx(
+      toast(tx(
         "Video havolasini kiriting yoki video fayl yuklang.",
         'Введите ссылку на видео или загрузите видеофайл.',
         'Enter a video link or upload a video file.'
@@ -650,7 +651,7 @@ export const AdminDashboardPage: React.FC = () => {
         setPracticalVideoFile(null);
         setPracticalThumbFile(null);
         loadTabData('practical');
-        alert(tx('Amaliy video tahrirlandi!', 'Практическое видео обновлено!', 'Practical video updated!'));
+        toast(tx('Amaliy video tahrirlandi!', 'Практическое видео обновлено!', 'Practical video updated!'));
         return;
       }
       await apiClient.post('/materials/practical-videos/', payload, config);
@@ -658,9 +659,9 @@ export const AdminDashboardPage: React.FC = () => {
       setPracticalVideoFile(null);
       setPracticalThumbFile(null);
       loadTabData('practical');
-      alert(tx("Amaliy video darslik qo'shildi!", 'Практическое видео добавлено!', 'Practical video added!'));
+      toast(tx("Amaliy video darslik qo'shildi!", 'Практическое видео добавлено!', 'Practical video added!'));
     } catch {
-      alert(tx("Video qo'shishda xatolik.", 'Ошибка добавления видео.', 'Could not add the video.'));
+      toast(tx("Video qo'shishda xatolik.", 'Ошибка добавления видео.', 'Could not add the video.'));
     }
   };
 
@@ -671,7 +672,7 @@ export const AdminDashboardPage: React.FC = () => {
       await apiClient.delete(`/materials/practical-videos/${vidId}/`);
       loadTabData('practical');
     } catch {
-      alert("O'chirishda xatolik.");
+      toast("O'chirishda xatolik.");
     }
   };
 
@@ -701,9 +702,9 @@ export const AdminDashboardPage: React.FC = () => {
       setReplyTicketModal(null);
       setTicketReplyText('');
       loadTabData('support');
-      alert(tx("Javob foydalanuvchiga yuborildi!", 'Ответ отправлен пользователю!', 'Reply sent to the user!'));
+      toast(tx("Javob foydalanuvchiga yuborildi!", 'Ответ отправлен пользователю!', 'Reply sent to the user!'));
     } catch {
-      alert(tx("Javob yuborishda xatolik.", 'Ошибка отправки ответа.', 'Could not send the reply.'));
+      toast(tx("Javob yuborishda xatolik.", 'Ошибка отправки ответа.', 'Could not send the reply.'));
     }
   };
 
@@ -732,7 +733,7 @@ export const AdminDashboardPage: React.FC = () => {
         .then((r) => setTicketsList(r.data.results || r.data || []))
         .catch(() => {});
     } catch {
-      alert(tx("Javob yuborishda xatolik.", 'Ошибка отправки ответа.', 'Could not send the reply.'));
+      toast(tx("Javob yuborishda xatolik.", 'Ошибка отправки ответа.', 'Could not send the reply.'));
     } finally {
       setSupportSending(false);
     }
@@ -743,7 +744,7 @@ export const AdminDashboardPage: React.FC = () => {
       await apiClient.post(`/auth/users/${userId}/${action}/`, data);
       loadTabData('users');
     } catch (err: any) {
-      alert(err.response?.data?.error || tx('Amalni bajarishda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'));
+      toast(err.response?.data?.error || tx('Amalni bajarishda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'));
     }
   };
 
@@ -763,7 +764,7 @@ export const AdminDashboardPage: React.FC = () => {
       setSiteSettingsData(response.data);
     } catch (err: any) {
       setSiteSettingsData(previous);
-      alert(err.response?.data?.detail || tx("Test rejimini o'zgartirishda xatolik.", 'Ошибка изменения тестового режима.', 'Could not change test mode.'));
+      toast(err.response?.data?.detail || tx("Test rejimini o'zgartirishda xatolik.", 'Ошибка изменения тестового режима.', 'Could not change test mode.'));
     } finally {
       setMaintenanceSaving(false);
     }
@@ -782,7 +783,7 @@ export const AdminDashboardPage: React.FC = () => {
       if (selectedSupportTicket?.user === target.id) setSelectedSupportTicket(null);
       loadTabData('users');
     } catch (err: any) {
-      alert(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'));
+      toast(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'));
     }
   };
 
