@@ -12,6 +12,7 @@ single transaction. loaddata also resets PostgreSQL id sequences.
 
 import os
 import shutil
+import sqlite3
 import tempfile
 from pathlib import Path
 
@@ -35,18 +36,54 @@ LOG_MODELS = ['settings_monitoring.systemmonitoring']
 def default_sqlite_candidates(include_bundled):
     """Where the live SQLite database used to be kept.
 
-    The bundled backend/db.sqlite3 holds demo content; automatic imports
-    (--if-empty, used on deploy) never use it, so deleted demo users and
-    lessons are not brought back.
+    Locally, backend/db.sqlite3 holds demo content, so automatic imports
+    (--if-empty) skip it. Inside the container (/app) that path only exists
+    when the hosting panel copied the previous container's live database in
+    (the image itself never ships SQLite files), so it is a real candidate.
     """
     candidates = [
         os.getenv('SQLITE_PATH', '').strip(),
         '/app/data/db.sqlite3',
         '/data/db.sqlite3',
     ]
-    if include_bundled:
-        candidates.append(str(Path(settings.BASE_DIR) / 'db.sqlite3'))
-    return [Path(c) for c in candidates if c]
+    bundled = Path(settings.BASE_DIR) / 'db.sqlite3'
+    if include_bundled or Path(settings.BASE_DIR).as_posix() == '/app':
+        candidates.append(str(bundled))
+    unique = []
+    for candidate in candidates:
+        if candidate and candidate not in unique:
+            unique.append(candidate)
+    return [Path(c) for c in unique]
+
+
+# Columns that show when a database was last used; the newest one wins.
+ACTIVITY_QUERIES = [
+    'SELECT MAX(last_login) FROM accounts_user',
+    'SELECT MAX(date_joined) FROM accounts_user',
+    'SELECT MAX(created_at) FROM accounts_auditlog',
+    'SELECT MAX(login_time) FROM attendance_attendance',
+    'SELECT MAX(started_at) FROM tests_quiz_testattempt',
+]
+
+
+def last_activity(path):
+    """Newest activity timestamp (ISO text) in a FastPrava SQLite file, or ''."""
+    try:
+        con = sqlite3.connect(f'file:{path}?mode=ro', uri=True)
+    except sqlite3.Error:
+        return ''
+    newest = ''
+    try:
+        for query in ACTIVITY_QUERIES:
+            try:
+                value = con.execute(query).fetchone()[0]
+            except sqlite3.Error:
+                continue
+            if value and str(value) > newest:
+                newest = str(value)
+    finally:
+        con.close()
+    return newest
 
 
 class Command(BaseCommand):
@@ -140,10 +177,21 @@ class Command(BaseCommand):
             if not path.is_file():
                 raise CommandError(f'Fayl topilmadi: {path}')
             return path
-        for candidate in default_sqlite_candidates(include_bundled):
-            if candidate.is_file() and candidate.stat().st_size > 0:
-                return candidate
-        return None
+        found = [
+            candidate for candidate in default_sqlite_candidates(include_bundled)
+            if candidate.is_file() and candidate.stat().st_size > 0
+        ]
+        if not found:
+            return None
+        # Several copies can exist (panel volume, copied container file):
+        # take the one that was used most recently.
+        ranked = sorted(found, key=last_activity, reverse=True)
+        for candidate in found:
+            self.stdout.write(
+                f'[import_sqlite] nomzod: {candidate} '
+                f'({candidate.stat().st_size // 1024} KB, oxirgi faollik: {last_activity(candidate) or "-"})'
+            )
+        return ranked[0]
 
     def _register_legacy(self, path):
         configured = connections.configure_settings({
