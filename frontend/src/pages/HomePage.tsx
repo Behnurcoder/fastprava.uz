@@ -9,7 +9,7 @@ import {
   ChevronDown, ChevronUp, Layers, Check, Send, Zap, FileText,
   Download, Smartphone, WifiOff
 } from 'lucide-react';
-import { IPhoneShowcase } from '../components/IPhoneShowcase';
+import { PhoneHero } from '../components/PhoneHero';
 
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
@@ -172,9 +172,9 @@ export const HomePage: React.FC = () => {
               </div>
             </div>
 
-            {/* iPhone 18 Pro showcase — drag to rotate */}
+            {/* 3D phone (WebGL) with the FastPrava app; CSS mockup as fallback */}
             <div className="relative">
-              <IPhoneShowcase />
+              <PhoneHero />
             </div>
           </div>
         </div>
