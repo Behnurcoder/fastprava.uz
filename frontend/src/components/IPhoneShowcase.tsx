@@ -1,15 +1,15 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { useLanguage } from '../context/LanguageContext';
 import {
   Bell, BookOpen, ChevronRight, FileText, Home, Play, RotateCw,
-  ShieldCheck, Signal, User, Wifi, BatteryFull, Award, MoveHorizontal, Apple,
+  ShieldCheck, Signal, User, Wifi, BatteryFull, Award, MoveHorizontal,
 } from 'lucide-react';
 
 // Real iPhone Pro proportions: 71.5 x 149.6 x 8.25 mm, corner radius ~13.7%
 // of the width. The body is a true 3D slab: front + back faces plus a titanium
 // band built from flat segments that follow the rounded outline.
 const PHONE_W = 290;
-const PHONE_H = 606;
+const PHONE_H = 611;
 const PHONE_D = 32;
 const PHONE_R = 42;
 const CORNER_SEGMENTS = 7;
@@ -70,16 +70,24 @@ const BAND_SEGMENTS = buildBand();
 
 // Side controls of an iPhone Pro: Action button and volume keys on the left,
 // side button and the flush Camera Control on the right.
-const SIDE_BUTTONS: Array<{ side: 'left' | 'right'; top: number; height: number; flush?: boolean }> = [
-  { side: 'left', top: 118, height: 30 },
-  { side: 'left', top: 172, height: 52 },
-  { side: 'left', top: 236, height: 52 },
-  { side: 'right', top: 186, height: 82 },
-  { side: 'right', top: 372, height: 44, flush: true },
+// Pro Max layout (scaled from 163.4 mm height): Action button, volume up and
+// down on the left; side (power) button and the sapphire Camera Control on
+// the right.
+type SideButton = { side: 'left' | 'right'; top: number; height: number; kind: 'key' | 'camera' };
+const SIDE_BUTTONS: SideButton[] = [
+  { side: 'left', top: 122, height: 30, kind: 'key' },
+  { side: 'left', top: 176, height: 54, kind: 'key' },
+  { side: 'left', top: 242, height: 54, kind: 'key' },
+  { side: 'right', top: 196, height: 86, kind: 'key' },
+  { side: 'right', top: 392, height: 46, kind: 'camera' },
 ];
+const BUTTON_T = Math.round(PHONE_D * 0.34); // button thickness (front-to-back)
+const BUTTON_OUT = 1.6; // how far a key stands out of the frame
+const PLATEAU_H = 176; // full-width camera plateau on the back
+const LENS = 66;
 
 /**
- * iPhone 18 Pro showcase with drag-to-rotate 3D animation (real 3D body).
+ * iPhone 18 Pro Max showcase with drag-to-rotate 3D animation (real 3D body).
  * - Drag (mouse or touch) spins the phone, with inertia on release.
  * - When idle it gently sways and floats.
  * - The back side has a camera module, like a real Pro model.
@@ -89,8 +97,10 @@ export const IPhoneShowcase: React.FC = () => {
   const tx = (uz: string, ru: string, en: string) =>
     language === 'ru' ? ru : language === 'en' ? en : uz;
 
+  const uid = useId().replace(/:/g, '');
   const rotatorRef = useRef<HTMLDivElement>(null);
   const shadeRefs = useRef<Array<HTMLDivElement | null>>([]);
+  const buttonShadeRefs = useRef<Array<HTMLDivElement | null>>([]);
   const glareRef = useRef<HTMLDivElement>(null);
   const backGlareRef = useRef<HTMLDivElement>(null);
   const shadowRef = useRef<HTMLDivElement>(null);
@@ -166,6 +176,15 @@ export const IPhoneShowcase: React.FC = () => {
           : `rgba(255,255,255,${Math.min(0.55, (light - 1) * 0.9).toFixed(3)})`;
       });
 
+      SIDE_BUTTONS.forEach((btn, i) => {
+        const el = buttonShadeRefs.current[i];
+        if (!el) return;
+        const light = shade(btn.side === 'left' ? -1 : 1, 0, 0);
+        el.style.backgroundColor = light < 1
+          ? `rgba(0,0,0,${((1 - light) * 0.7).toFixed(3)})`
+          : `rgba(255,255,255,${Math.min(0.5, (light - 1) * 0.9).toFixed(3)})`;
+      });
+
       // Glass reflections slide across the screen and the back as it turns.
       const yaw = ((((s.rotY + 180) % 360) + 360) % 360) - 180;
       if (glareRef.current) {
@@ -238,7 +257,7 @@ export const IPhoneShowcase: React.FC = () => {
       {/* model badge */}
       <div className="pointer-events-none absolute -left-2 top-16 z-20 hidden sm:flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white/90 px-3 py-2 text-[10px] font-extrabold text-slate-700 shadow-xl backdrop-blur dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200">
         <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-        iPhone 18 Pro · Space Black
+        iPhone 18 Pro Max · Space Black
       </div>
       <div className="pointer-events-none absolute -right-2 bottom-28 z-20 hidden sm:flex items-center gap-1.5 rounded-xl border border-brand-200 bg-white/90 px-3 py-2 text-[10px] font-extrabold text-brand-700 shadow-xl backdrop-blur dark:border-brand-500/30 dark:bg-slate-900/90 dark:text-brand-300">
         <RotateCw className="h-3.5 w-3.5" />
@@ -249,7 +268,7 @@ export const IPhoneShowcase: React.FC = () => {
       <div className="iphone-float relative z-10">
         <div
           role="img"
-          aria-label={tx("iPhone 18 Pro'da FastPrava ilovasi — telefonni tortib aylantirish mumkin", 'Приложение FastPrava на iPhone 18 Pro — телефон можно вращать', 'FastPrava app on iPhone 18 Pro — drag to rotate the phone')}
+          aria-label={tx("iPhone 18 Pro Max'da FastPrava ilovasi — telefonni tortib aylantirish mumkin", 'Приложение FastPrava на iPhone 18 Pro Max — телефон можно вращать', 'FastPrava app on iPhone 18 Pro Max — drag to rotate the phone')}
           onPointerDown={handlePointerDown}
           onPointerMove={handlePointerMove}
           onPointerUp={endDrag}
@@ -281,35 +300,69 @@ export const IPhoneShowcase: React.FC = () => {
                     transform: `rotateZ(${seg.angle}deg) rotateX(90deg)`,
                   }}
                 >
+                  {/* antenna lines, like the real band */}
+                  {(i === 0 || i === 2) && (
+                    <>
+                      <div className="absolute inset-y-0 left-[18%] w-[2px] bg-[#1b1b1e]/80" />
+                      <div className="absolute inset-y-0 right-[18%] w-[2px] bg-[#1b1b1e]/80" />
+                    </>
+                  )}
+                  {/* bottom edge: USB-C port between speaker and microphone holes */}
+                  {i === 2 && (
+                    <div className="absolute inset-0 flex items-center justify-center gap-[26px]">
+                      <span className="flex gap-[4px]">
+                        {[0, 1, 2, 3, 4, 5].map((h) => (
+                          <span key={h} className="h-[3.5px] w-[3.5px] rounded-full bg-black shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)]" />
+                        ))}
+                      </span>
+                      <span className="h-[8px] w-[28px] rounded-full bg-black p-[1.5px] shadow-[0_0_0_1px_rgba(255,255,255,0.12)]">
+                        <span className="block h-full w-full rounded-full bg-[#1d1d20]" />
+                      </span>
+                      <span className="flex gap-[4px]">
+                        {[0, 1, 2, 3, 4, 5].map((h) => (
+                          <span key={h} className="h-[3.5px] w-[3.5px] rounded-full bg-black shadow-[inset_0_1px_1px_rgba(255,255,255,0.15)]" />
+                        ))}
+                      </span>
+                    </div>
+                  )}
                   <div
                     ref={(el) => { shadeRefs.current[i] = el; }}
                     className="absolute inset-0"
                   />
-                  {/* antenna line, like the real band */}
-                  {(i === 0 || i === 2) && (
-                    <div className="absolute inset-y-0 left-[22%] w-[3px] bg-[#2a2a2e]/80" />
-                  )}
                 </div>
               ))}
 
-              {/* side buttons, raised slightly above the band */}
-              {SIDE_BUTTONS.map((btn, i) => (
-                <div
-                  key={`btn-${i}`}
-                  className="absolute rounded-[3px]"
-                  style={{
-                    left: btn.side === 'left' ? -PHONE_D * 0.21 - (btn.flush ? 0.5 : 2.5) : PHONE_W - PHONE_D * 0.21 + (btn.flush ? 0.5 : 2.5),
-                    top: btn.top,
-                    width: PHONE_D * 0.42,
-                    height: btn.height,
-                    background: btn.flush
-                      ? 'linear-gradient(90deg,#3a3a40,#6c6c74,#3a3a40)'
-                      : 'linear-gradient(90deg,#2a2a2e,#9a9aa2 50%,#2a2a2e)',
-                    boxShadow: btn.flush ? 'inset 0 0 0 1px rgba(0,0,0,0.5)' : '0 0 1px rgba(0,0,0,0.6)',
-                    transform: 'rotateY(90deg)',
-                  }}
-                />
-              ))}
+              {/* side buttons: rounded metal keys standing out of the frame and
+                  the flush sapphire Camera Control */}
+              {SIDE_BUTTONS.map((btn, i) => {
+                const out = btn.kind === 'camera' ? 0.4 : BUTTON_OUT;
+                const x = btn.side === 'left' ? -out : PHONE_W + out;
+                return (
+                  <div
+                    key={`btn-${i}`}
+                    className="absolute overflow-hidden"
+                    style={{
+                      left: x - BUTTON_T / 2,
+                      top: btn.top,
+                      width: BUTTON_T,
+                      height: btn.height,
+                      borderRadius: BUTTON_T / 2,
+                      background: btn.kind === 'camera'
+                        ? 'radial-gradient(ellipse at 50% 35%,#3c4250 0%,#16181d 55%,#08090b 100%)'
+                        : 'linear-gradient(90deg,#1e1e21 0%,#6e6e76 22%,#a3a3ab 45%,#7d7d85 60%,#3e3e44 85%,#1a1a1d 100%)',
+                      boxShadow: btn.kind === 'camera'
+                        ? 'inset 0 0 0 1.5px #8a8a92, inset 0 0 0 2.5px #1c1c1f, inset 0 6px 6px -4px rgba(255,255,255,0.35)'
+                        : 'inset 0 1px 1px rgba(255,255,255,0.35), inset 0 -1px 2px rgba(0,0,0,0.6), 0 0 0 0.5px rgba(0,0,0,0.7)',
+                      transform: 'rotateY(90deg)',
+                    }}
+                  >
+                    <div
+                      ref={(el) => { buttonShadeRefs.current[i] = el; }}
+                      className="absolute inset-0"
+                    />
+                  </div>
+                );
+              })}
 
               {/* FRONT: thin titanium rim -> black bezel -> display */}
               <div
@@ -433,91 +486,195 @@ export const IPhoneShowcase: React.FC = () => {
                 </div>
               </div>
 
-              {/* BACK: frosted glass inside the titanium rim, camera plateau */}
+              {/* BACK: matte glass, a raised full-width camera plateau and
+                  lenses that stand out of it (real depth, not a picture) */}
               <div
-                className="absolute inset-0 p-[2.5px]"
+                className="absolute inset-0"
                 style={{
-                  borderRadius: PHONE_R,
-                  backfaceVisibility: 'hidden',
-                  WebkitBackfaceVisibility: 'hidden',
-                  background: 'linear-gradient(145deg,#8e8e96 0%,#3b3b40 30%,#7a7a82 55%,#2c2c31 80%,#6d6d75 100%)',
+                  transformStyle: 'preserve-3d',
                   transform: `rotateY(180deg) translateZ(${PHONE_D / 2}px)`,
                 }}
               >
-              <div
-                className="relative h-full w-full overflow-hidden rounded-[39px]"
-                style={{
-                  background: 'linear-gradient(160deg,#27272b 0%,#141416 42%,#1e1e21 72%,#101012 100%)',
-                  boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.14), inset 0 -2px 6px rgba(0,0,0,0.65)',
-                }}
-              >
-                {/* soft diagonal sheen */}
-                <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-black/30" />
+                {/* rim + matte glass */}
                 <div
-                  ref={backGlareRef}
-                  className="pointer-events-none absolute -inset-y-10 -left-[60%] w-[220%]"
+                  className="absolute inset-0 p-[2.5px]"
                   style={{
-                    background: 'linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.09) 46%, rgba(255,255,255,0) 56%)',
-                    willChange: 'transform',
-                  }}
-                />
-
-                {/* full-width camera plateau */}
-                <div
-                  className="absolute inset-x-3 top-3 h-[150px] rounded-[1.9rem] sm:h-[158px]"
-                  style={{
-                    background: 'linear-gradient(155deg,#2e2e33 0%,#1b1b1e 55%,#232327 100%)',
-                    boxShadow: '0 14px 26px rgba(0,0,0,0.55), inset 0 1px 1px rgba(255,255,255,0.14), inset 0 -2px 5px rgba(0,0,0,0.55)',
+                    borderRadius: PHONE_R,
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    background: 'linear-gradient(145deg,#8e8e96 0%,#3b3b40 30%,#7a7a82 55%,#2c2c31 80%,#6d6d75 100%)',
                   }}
                 >
+                  <div
+                    className="relative h-full w-full overflow-hidden"
+                    style={{
+                      borderRadius: PHONE_R - 2.5,
+                      background: 'linear-gradient(165deg,#2a2a2f 0%,#1c1c20 40%,#222226 70%,#16161a 100%)',
+                      boxShadow: 'inset 0 1px 2px rgba(255,255,255,0.12), inset 0 -2px 6px rgba(0,0,0,0.6)',
+                    }}
+                  >
+                    {/* matte frosted texture */}
+                    <div
+                      className="pointer-events-none absolute inset-0 opacity-[0.35]"
+                      style={{
+                        backgroundImage: 'radial-gradient(rgba(255,255,255,0.08) 0.6px, transparent 0.7px)',
+                        backgroundSize: '3px 3px',
+                      }}
+                    />
+                    <div
+                      ref={backGlareRef}
+                      className="pointer-events-none absolute -inset-y-10 -left-[60%] w-[220%]"
+                      style={{
+                        background: 'linear-gradient(115deg, rgba(255,255,255,0) 38%, rgba(255,255,255,0.08) 46%, rgba(255,255,255,0) 56%)',
+                        willChange: 'transform',
+                      }}
+                    />
+
+                    {/* polished logo in the glass */}
+                    <svg
+                      viewBox="0 0 100 120"
+                      className="absolute left-1/2 top-[56%] h-[66px] w-[55px] -translate-x-1/2 -translate-y-1/2"
+                      aria-hidden="true"
+                    >
+                      <defs>
+                        <linearGradient id={`${uid}-logo`} x1="0" y1="0" x2="1" y2="1">
+                          <stop offset="0" stopColor="#6a6a72" />
+                          <stop offset="0.45" stopColor="#2e2e33" />
+                          <stop offset="0.7" stopColor="#4c4c53" />
+                          <stop offset="1" stopColor="#26262a" />
+                        </linearGradient>
+                        <mask id={`${uid}-bite`}>
+                          <rect width="100" height="120" fill="white" />
+                          <circle cx="97" cy="58" r="15" fill="black" />
+                        </mask>
+                      </defs>
+                      <g fill={`url(#${uid}-logo)`}>
+                        <g mask={`url(#${uid}-bite)`}>
+                          <circle cx="34" cy="62" r="27" />
+                          <circle cx="66" cy="62" r="27" />
+                          <ellipse cx="50" cy="80" rx="38" ry="30" />
+                          <circle cx="38" cy="98" r="15" />
+                          <circle cx="62" cy="98" r="15" />
+                        </g>
+                        <ellipse cx="57" cy="22" rx="8" ry="15" transform="rotate(40 57 22)" />
+                      </g>
+                    </svg>
+
+                    <p className="absolute inset-x-0 bottom-6 text-center text-[6.5px] font-semibold tracking-[0.24em] text-white/20">
+                      FASTPRAVA.UZ
+                    </p>
+                  </div>
+                </div>
+
+                {/* raised camera plateau: top face + its lower edge */}
+                <div
+                  className="absolute"
+                  style={{
+                    left: 2.5,
+                    right: 2.5,
+                    top: PLATEAU_H + 2.5 - 1.5,
+                    height: 3,
+                    background: 'linear-gradient(180deg,#0d0d0f,#3a3a40)',
+                    transform: 'translateZ(1.5px) rotateX(90deg)',
+                    borderRadius: 2,
+                  }}
+                />
+                <div
+                  className="absolute"
+                  style={{
+                    left: 2.5,
+                    right: 2.5,
+                    top: 2.5,
+                    height: PLATEAU_H,
+                    borderRadius: `${PHONE_R - 2.5}px ${PHONE_R - 2.5}px 22px 22px`,
+                    transformStyle: 'preserve-3d',
+                    backfaceVisibility: 'hidden',
+                    WebkitBackfaceVisibility: 'hidden',
+                    transform: 'translateZ(3px)',
+                    background: 'linear-gradient(160deg,#4a4a51 0%,#2c2c31 38%,#35353b 70%,#26262b 100%)',
+                    boxShadow: 'inset 0 1px 1px rgba(255,255,255,0.22), inset 0 -2px 4px rgba(0,0,0,0.5), 0 6px 14px rgba(0,0,0,0.45)',
+                  }}
+                >
+                  {/* three cameras in a triangle */}
                   {[
-                    { left: 18, top: 18 },
-                    { left: 18, bottom: 18 },
-                    { left: 84, top: '50%', transform: 'translateY(-50%)' },
+                    { left: 14, top: 14 },
+                    { left: 14, top: 14 + LENS + 10 },
+                    { left: 14 + LENS - 6, top: 14 + (LENS + 10) / 2 },
                   ].map((pos, i) => (
                     <div
                       key={i}
-                      className="absolute flex h-[54px] w-[54px] items-center justify-center rounded-full sm:h-[58px] sm:w-[58px]"
+                      className="absolute rounded-full"
                       style={{
                         ...pos,
-                        background: 'conic-gradient(from 210deg,#5a5a61,#17171a,#43434a,#0a0a0b,#5a5a61)',
-                        boxShadow: '0 6px 14px rgba(0,0,0,0.65), inset 0 1px 1px rgba(255,255,255,0.22)',
+                        width: LENS,
+                        height: LENS,
+                        transform: 'translateZ(4px)',
+                        backfaceVisibility: 'hidden',
+                        WebkitBackfaceVisibility: 'hidden',
+                        background: 'conic-gradient(from 200deg,#c9c9d0,#4b4b52,#9a9aa2,#2a2a2f,#b4b4bb,#45454c,#c9c9d0)',
+                        boxShadow: '0 5px 10px rgba(0,0,0,0.7), 0 0 0 1px rgba(0,0,0,0.6)',
+                        padding: 3,
                       }}
                     >
-                      <div className="flex h-[41px] w-[41px] items-center justify-center rounded-full bg-black shadow-inner ring-1 ring-white/10 sm:h-[44px] sm:w-[44px]">
-                        <div className="relative h-[24px] w-[24px] rounded-full bg-neutral-950 ring-2 ring-neutral-700/80">
-                          <span className="absolute left-[4px] top-[4px] h-[6px] w-[6px] rounded-full bg-sky-200/60" />
-                          <span className="absolute bottom-[3px] right-[4px] h-[3px] w-[3px] rounded-full bg-indigo-300/50" />
+                      {/* dark lens housing */}
+                      <div
+                        className="flex h-full w-full items-center justify-center rounded-full"
+                        style={{ background: 'radial-gradient(circle,#0c0c0e 58%,#232328 100%)' }}
+                      >
+                        {/* coated glass with concentric elements */}
+                        <div
+                          className="relative rounded-full"
+                          style={{
+                            width: LENS - 20,
+                            height: LENS - 20,
+                            background: 'radial-gradient(circle at 50% 50%,#1a1640 0%,#0a0a1c 22%,#020205 48%,#08080c 70%,#000 100%)',
+                            boxShadow: 'inset 0 0 0 2px #161618, inset 0 0 0 3px rgba(255,255,255,0.07), inset 0 0 0 8px #050507, inset 0 0 0 9px rgba(110,120,255,0.16), inset 0 0 0 13px #030305, inset 0 0 0 14px rgba(160,110,255,0.12)',
+                          }}
+                        >
+                          <span className="absolute left-1/2 top-1/2 h-[9px] w-[9px] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: 'radial-gradient(circle at 40% 40%,#3b3f8a,#0b0b20 70%)' }} />
+                          <span className="absolute left-[24%] top-[20%] h-[7px] w-[9px] rotate-[-30deg] rounded-full bg-white/45 blur-[0.5px]" />
+                          <span className="absolute bottom-[22%] right-[24%] h-[3px] w-[3px] rounded-full bg-violet-200/40" />
                         </div>
                       </div>
                     </div>
                   ))}
 
-                  {/* flash (top-right) */}
-                  <div className="absolute right-[18px] top-[18px] flex h-[22px] w-[22px] items-center justify-center rounded-full shadow-inner ring-1 ring-white/25" style={{ background: 'radial-gradient(circle at 38% 35%,#fdfbf3 0%,#e9e2cd 45%,#b8ad8d 100%)' }}>
-                    <span className="h-[7px] w-[7px] rounded-full bg-amber-100/90" />
+                  {/* flash: warm diffuser */}
+                  <div
+                    className="absolute rounded-full"
+                    style={{
+                      right: 22,
+                      top: 24,
+                      width: 26,
+                      height: 26,
+                      transform: 'translateZ(1px)',
+                      background: 'radial-gradient(circle at 40% 38%,#fffdf4 0%,#efe6c8 40%,#cbbf98 75%,#8f8668 100%)',
+                      boxShadow: '0 0 0 2px #1a1a1d, 0 0 0 3px rgba(255,255,255,0.18), inset 0 0 4px rgba(120,100,40,0.6)',
+                    }}
+                  >
+                    <span
+                      className="absolute inset-[5px] rounded-full opacity-60"
+                      style={{ backgroundImage: 'radial-gradient(rgba(150,130,70,0.7) 0.7px, transparent 0.8px)', backgroundSize: '3px 3px' }}
+                    />
                   </div>
-                  {/* microphone hole */}
-                  <div className="absolute right-[26px] top-[56px] h-[6px] w-[6px] rounded-full bg-black ring-1 ring-white/10" />
-                  {/* LiDAR (bottom-right) */}
-                  <div className="absolute bottom-[18px] right-[18px] h-[22px] w-[22px] rounded-full bg-black shadow-inner ring-1 ring-white/15" />
+                  {/* microphone */}
+                  <div className="absolute right-[32px] top-[78px] h-[6px] w-[6px] rounded-full bg-black shadow-[0_0_0_1px_rgba(255,255,255,0.12)]" />
+                  {/* LiDAR scanner */}
+                  <div
+                    className="absolute rounded-full"
+                    style={{
+                      right: 22,
+                      bottom: 26,
+                      width: 26,
+                      height: 26,
+                      transform: 'translateZ(1px)',
+                      background: 'radial-gradient(circle at 38% 35%,#2b2b35 0%,#0b0b10 55%,#000 100%)',
+                      boxShadow: '0 0 0 2px #1a1a1d, 0 0 0 3px rgba(255,255,255,0.16)',
+                    }}
+                  >
+                    <span className="absolute left-[6px] top-[6px] h-[4px] w-[6px] rotate-[-30deg] rounded-full bg-white/30" />
+                  </div>
                 </div>
-
-                {/* centre logo — subtle dark mark, like the real thing */}
-                <div className="absolute inset-x-0 top-[42%] flex justify-center">
-                  <Apple
-                    className="h-[74px] w-[74px] text-black/60"
-                    fill="currentColor"
-                    strokeWidth={0.5}
-                    style={{ filter: 'drop-shadow(0 1px 1px rgba(255,255,255,0.10))' }}
-                  />
-                </div>
-
-                {/* tiny regulatory print */}
-                <p className="absolute inset-x-0 bottom-5 text-center text-[7px] font-semibold tracking-[0.22em] text-white/25">
-                  FASTPRAVA.UZ · IPHONE 18 PRO
-                </p>
-              </div>
               </div>
             </div>
           </div>
