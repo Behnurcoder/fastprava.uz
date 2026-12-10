@@ -9,7 +9,7 @@
 ### Backend
 - **Python 3.12+ & Django 5.x**
 - **Django REST Framework (DRF)**
-- **PostgreSQL** (yagona baza: lokalda `scripts/setup_local_postgres.ps1`, deployda compose ichidagi `db`)
+- **PostgreSQL** (yagona baza: lokalda `scripts/local_postgres.ps1`, deployda compose ichidagi `db`)
 - **SimpleJWT (JWT Authentication)**
 - **OpenPyXL** (Excel XLSX import va shablonlar eksporti)
 

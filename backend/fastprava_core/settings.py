@@ -165,7 +165,7 @@ WSGI_APPLICATION = 'fastprava_core.wsgi.application'
 # ---------------------------------------------------------------------------
 # Set DATABASE_URL, e.g. postgresql://USER:PASSWORD@HOST:5432/DBNAME
 # or the separate DB_NAME / DB_USER / DB_PASSWORD / DB_HOST / DB_PORT values.
-# Local setup: scripts/setup_local_postgres.ps1
+# Local setup: scripts/local_postgres.ps1
 DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '60'))
 DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
 

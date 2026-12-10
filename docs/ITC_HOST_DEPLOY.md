@@ -70,11 +70,13 @@ DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME
 # DB_SSLMODE=require
 ```
 
-**Lokal (Windows):** bir martalik sozlash — rol va baza yaratadi, `.env` ga
-`DATABASE_URL` yozadi, migratsiya qiladi va demo ma'lumotlarni ko'chiradi:
+**Lokal (Windows):** `run_servers.bat` loyiha ichidagi PostgreSQL'ni (`.pgdata`, port 5433)
+o'zi ishga tushiradi. Birinchi marta u bazani yaratadi, `.env` ga lokal `DATABASE_URL`
+yozadi, migratsiya qiladi va demo ma'lumotlarni ko'chiradi. Tizimdagi PostgreSQL
+parolini bilish shart emas. Faqat bazani ishga tushirish:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup_local_postgres.ps1
+powershell -ExecutionPolicy Bypass -File scripts\local_postgres.ps1
 ```
 
 **Eski SQLite ma'lumotlarini ko'chirish:** birinchi ishga tushishda konteyner eski SQLite

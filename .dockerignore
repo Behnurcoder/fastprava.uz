@@ -33,3 +33,4 @@ deployment
 
 # Local SQLite files are never shipped (the app uses PostgreSQL)
 **/*.sqlite3
+.pgdata

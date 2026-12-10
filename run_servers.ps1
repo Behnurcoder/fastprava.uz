@@ -5,6 +5,10 @@ Write-Host "==========================================================" -Foregro
 Write-Host "  FASTPRAVA.UZ — LMS PLATFORMASI ISHGA TUSHIRILMOQDA...   " -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Cyan
 
+# 0. Start the project-local PostgreSQL (creates it on the first run)
+& "$ScriptDir\scripts\local_postgres.ps1"
+Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+
 # 1. Start Backend in separate window
 Write-Host "[1/2] Django REST API server ishga tushirilmoqda (Port 8000)..." -ForegroundColor Green
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$env:DEBUG='True'; cd '$ScriptDir\backend'; .\.venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000"
