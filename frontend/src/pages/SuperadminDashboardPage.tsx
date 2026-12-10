@@ -151,8 +151,7 @@ export const SuperadminDashboardPage: React.FC = () => {
         data?.detail ||
         (err.response?.status === 401
           ? tx('Sessiya tugagan. Qayta kiring va qaytadan urinib ko‘ring.', 'Сессия истекла. Войдите снова.', 'Session expired. Please sign in again.')
-          : tx('Admin yaratishda xatolik yuz berdi.', 'Ошибка создания администратора.', 'Could not create the admin.'))
-      );
+          : tx('Admin yaratishda xatolik yuz berdi.', 'Ошибка создания администратора.', 'Could not create the admin.')), 'error');
     }
   };
 
@@ -203,7 +202,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAuditLogs();
       toast(tx('Admin ma’lumotlari muvaffaqiyatli yangilandi.', 'Данные администратора успешно обновлены.', 'Admin details updated successfully.'));
     } catch (err: any) {
-      toast(err.response?.data?.error || tx('Admin ma’lumotlarini yangilashda xatolik.', 'Ошибка обновления данных администратора.', 'Could not update admin details.'));
+      toast(err.response?.data?.error || tx('Admin ma’lumotlarini yangilashda xatolik.', 'Ошибка обновления данных администратора.', 'Could not update admin details.'), 'error');
     }
   };
 
@@ -221,7 +220,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAuditLogs();
       toast(tx('Admin o‘chirildi.', 'Администратор удалён.', 'Admin deleted.'));
     } catch (err: any) {
-      toast(err.response?.data?.error || tx('Adminni o‘chirishda xatolik.', 'Ошибка удаления администратора.', 'Could not delete the admin.'));
+      toast(err.response?.data?.error || tx('Adminni o‘chirishda xatolik.', 'Ошибка удаления администратора.', 'Could not delete the admin.'), 'error');
     }
   };
 
@@ -316,7 +315,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       setNewPasswordInput('');
       toast(tx('Amal muvaffaqiyatli bajarildi!', 'Действие успешно выполнено!', 'Action completed successfully!'));
     } catch (err: any) {
-      toast(err.response?.data?.error || tx('Amalda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'));
+      toast(err.response?.data?.error || tx('Amalda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'), 'error');
     }
   };
 
@@ -335,7 +334,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAdmins();
       loadAuditLogs();
     } catch (err: any) {
-      toast(err.response?.data?.error || tx('Admin qilib tayinlashda xatolik.', 'Ошибка назначения администратора.', 'Could not promote the user.'));
+      toast(err.response?.data?.error || tx('Admin qilib tayinlashda xatolik.', 'Ошибка назначения администратора.', 'Could not promote the user.'), 'error');
     }
   };
 
@@ -366,7 +365,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadAuditLogs();
     } catch (err: any) {
       const data = err.response?.data;
-      toast(data?.error || data?.detail || tx('Rolni o‘zgartirishda xatolik.', 'Ошибка смены роли.', 'Could not change the role.'));
+      toast(data?.error || data?.detail || tx('Rolni o‘zgartirishda xatolik.', 'Ошибка смены роли.', 'Could not change the role.'), 'error');
     }
   };
 
@@ -383,7 +382,7 @@ export const SuperadminDashboardPage: React.FC = () => {
       loadUsers();
       loadAuditLogs();
     } catch (err: any) {
-      toast(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'));
+      toast(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'), 'error');
     }
   };
 

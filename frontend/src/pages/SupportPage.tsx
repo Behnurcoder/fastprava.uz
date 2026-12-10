@@ -83,7 +83,7 @@ export const SupportPage: React.FC = () => {
       setSelectedTicket(res.data);
       setTickets((current) => [res.data, ...current.filter((ticket) => ticket.id !== res.data.id)]);
     } catch {
-      toast(t.support_error_send);
+      toast(t.support_error_send, 'error');
     } finally {
       setCreating(false);
     }
@@ -107,7 +107,7 @@ export const SupportPage: React.FC = () => {
       setSelectedTicket(res.data);
       fetchTickets();
     } catch {
-      toast(t.support_error_reply);
+      toast(t.support_error_reply, 'error');
     } finally {
       setReplying(false);
     }

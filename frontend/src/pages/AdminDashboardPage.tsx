@@ -744,7 +744,7 @@ export const AdminDashboardPage: React.FC = () => {
       await apiClient.post(`/auth/users/${userId}/${action}/`, data);
       loadTabData('users');
     } catch (err: any) {
-      toast(err.response?.data?.error || tx('Amalni bajarishda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'));
+      toast(err.response?.data?.error || tx('Amalni bajarishda xatolik.', 'Ошибка выполнения действия.', 'Action failed.'), 'error');
     }
   };
 
@@ -764,7 +764,7 @@ export const AdminDashboardPage: React.FC = () => {
       setSiteSettingsData(response.data);
     } catch (err: any) {
       setSiteSettingsData(previous);
-      toast(err.response?.data?.detail || tx("Test rejimini o'zgartirishda xatolik.", 'Ошибка изменения тестового режима.', 'Could not change test mode.'));
+      toast(err.response?.data?.detail || tx("Test rejimini o'zgartirishda xatolik.", 'Ошибка изменения тестового режима.', 'Could not change test mode.'), 'error');
     } finally {
       setMaintenanceSaving(false);
     }
@@ -783,7 +783,7 @@ export const AdminDashboardPage: React.FC = () => {
       if (selectedSupportTicket?.user === target.id) setSelectedSupportTicket(null);
       loadTabData('users');
     } catch (err: any) {
-      toast(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'));
+      toast(err.response?.data?.detail || tx("Foydalanuvchini o'chirishda xatolik.", 'Ошибка удаления пользователя.', 'Could not delete the user.'), 'error');
     }
   };
 
@@ -792,7 +792,7 @@ export const AdminDashboardPage: React.FC = () => {
 
   const renderSupportAvatar = (ticket: any, sizeClass = 'w-10 h-10') => {
     if (ticket?.avatar) {
-      return <img src={ticket.avatar} alt="" className={`${sizeClass} rounded-full object-cover border border-slate-200 dark:border-slate-700`} />;
+      return <img loading="lazy" decoding="async" src={ticket.avatar} alt="" className={`${sizeClass} rounded-full object-cover border border-slate-200 dark:border-slate-700`} />;
     }
     return (
       <div className={`${sizeClass} flex items-center justify-center rounded-full bg-brand-100 text-brand-700 dark:bg-brand-950/50 dark:text-brand-300 font-extrabold`}>
@@ -1148,7 +1148,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <tr key={q.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                       <td className="py-2.5 px-4">
                         {q.image ? (
-                          <img src={q.image} alt="" className="w-10 h-10 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm" />
+                          <img loading="lazy" decoding="async" src={q.image} alt="" className="w-10 h-10 object-cover rounded-lg border border-slate-200 dark:border-slate-700 shadow-sm" />
                         ) : (
                           <div className="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400">
                             <ImageIcon className="w-4 h-4 opacity-40" />
@@ -1285,7 +1285,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <tr key={sign.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                     <td className="py-3 px-4">
                       <div className="w-10 h-10 bg-slate-50 rounded-lg p-1 flex items-center justify-center border border-slate-200">
-                        {sign.image_url ? <img src={sign.image_url} alt="" className="max-h-full max-w-full object-contain" /> : <ShieldCheck className="w-6 h-6 text-slate-400" />}
+                        {sign.image_url ? <img loading="lazy" decoding="async" src={sign.image_url} alt="" className="max-h-full max-w-full object-contain" /> : <ShieldCheck className="w-6 h-6 text-slate-400" />}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">{sign.sign_number}</td>
@@ -1718,7 +1718,7 @@ export const AdminDashboardPage: React.FC = () => {
                       </div>
 
                       {question.image && (
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={question.image}
                           alt=""
                           className="max-h-36 rounded-xl border border-slate-200 dark:border-slate-700 object-contain bg-white dark:bg-slate-900"
@@ -1953,7 +1953,7 @@ export const AdminDashboardPage: React.FC = () => {
                 {questionImagePreview && (
                   <div className="mt-2 p-2 bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 inline-block">
                     <p className="text-[10px] text-slate-400 mb-1 font-semibold">Tanlangan rasm ko'rinishi:</p>
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={questionImagePreview}
                       alt="Savol rasmi preview"
                       className="max-h-40 max-w-full object-contain rounded-lg shadow-sm"
@@ -2088,7 +2088,7 @@ export const AdminDashboardPage: React.FC = () => {
               </div>
 
               {questionPreview.image && (
-                <img
+                <img loading="lazy" decoding="async"
                   src={questionPreview.image}
                   alt="Savol rasmi"
                   className="max-h-60 w-full object-contain rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800"

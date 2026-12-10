@@ -11,7 +11,7 @@ interface ToastItem {
 
 const EVENT_NAME = 'fastprava:toast';
 const DURATION_MS = 4000;
-const ERROR_WORDS = /xato|bo['‘’]lmadi|kerak|ошибк|не удалось|должен|error|could not|failed|must/i;
+const ERROR_WORDS = /xato|bo['‘’]lmadi|kerak|kiriting|ошибк|не удалось|должен|введите|error|could not|failed|must|enter /i;
 
 let nextId = 1;
 

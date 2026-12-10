@@ -78,7 +78,7 @@ export const AIAssistantPage: React.FC = () => {
       setQuotaInfo(`${t.ai_quota}: ${res.data.remaining_requests}`);
     } catch (err: any) {
       const errorMsg = err.response?.data?.error || t.ai_error;
-      toast(errorMsg);
+      toast(errorMsg, 'error');
     } finally {
       setSending(false);
     }

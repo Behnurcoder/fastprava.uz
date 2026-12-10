@@ -138,7 +138,7 @@ export const ExamSessionPage: React.FC = () => {
         },
       }));
     } catch (err: any) {
-      toast(err.response?.data?.error || t.answer_check_error);
+      toast(err.response?.data?.error || t.answer_check_error, 'error');
     } finally {
       setSubmittingAnswer(false);
     }
@@ -175,7 +175,7 @@ export const ExamSessionPage: React.FC = () => {
       setFinishResult(res.data);
       setIsFinished(true);
     } catch (err: any) {
-      toast(err.response?.data?.error || t.finish_error);
+      toast(err.response?.data?.error || t.finish_error, 'error');
     }
   };
 
