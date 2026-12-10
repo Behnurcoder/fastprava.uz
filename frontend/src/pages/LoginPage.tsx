@@ -111,15 +111,15 @@ export const LoginPage: React.FC = () => {
         />
       </svg>
 
-      <div className="relative z-10 mx-auto grid min-h-screen max-w-7xl grid-cols-1 items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_360px_minmax(0,1fr)] lg:gap-8">
+      <div className="relative z-10 mx-auto grid min-h-screen max-w-7xl grid-cols-1 items-center gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_320px_minmax(0,1fr)] lg:gap-8">
         {/* Left: hero */}
-        <div className="max-w-xl">
+        <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-[11px] font-extrabold text-emerald-700 ring-1 ring-emerald-100">
             <CheckCircle2 className="h-3.5 w-3.5" />
             {tx("Yo'lingizni bilim bilan boshlang!", 'Начните свой путь со знаний!', 'Start your journey with knowledge!')}
           </div>
 
-          <h1 className="mt-5 text-3xl font-black leading-[1.15] tracking-tight text-slate-900 sm:text-4xl lg:text-[2.7rem]">
+          <h1 className="mt-5 text-4xl font-black leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-[3.4rem]">
             {tx('Haydovchilik imtihoniga', 'К экзамену на водителя', 'Your driving exam')}
             <br />
             <span className="relative inline-block text-blue-600">
@@ -182,7 +182,7 @@ export const LoginPage: React.FC = () => {
         </div>
 
         {/* Centre: login card */}
-        <div className="w-full rounded-[28px] bg-white p-7 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.35)] ring-1 ring-slate-100">
+        <div className="w-full rounded-[24px] bg-white p-5 shadow-[0_25px_60px_-20px_rgba(15,23,42,0.35)] ring-1 ring-slate-100">
           <Link
             to="/"
             className="inline-flex items-center gap-1.5 text-[11px] font-bold text-slate-500 transition hover:text-blue-600"
@@ -191,13 +191,13 @@ export const LoginPage: React.FC = () => {
             {tx('Orqaga', 'Назад', 'Back')}
           </Link>
 
-          <div className="mt-4 flex flex-col items-center text-center">
-            <div className="relative mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-white shadow-md ring-1 ring-slate-100">
-              <Car className="h-7 w-7 text-slate-900" />
-              <span className="absolute -bottom-0.5 left-1/2 h-1.5 w-11 -translate-x-1/2 -rotate-6 rounded-full bg-gradient-to-r from-amber-400 to-orange-500" />
+          <div className="mt-3 flex flex-col items-center text-center">
+            <div className="relative mb-2.5 flex h-12 w-12 items-center justify-center rounded-full bg-white shadow-md ring-1 ring-slate-100">
+              <Car className="h-6 w-6 text-slate-900" />
+              <span className="absolute -bottom-0.5 left-1/2 h-1.5 w-10 -translate-x-1/2 -rotate-6 rounded-full bg-gradient-to-r from-amber-400 to-orange-500" />
             </div>
-            <h2 className="text-xl font-extrabold text-slate-900">{t.login_title}</h2>
-            <p className="mt-1 text-[11px] text-slate-500">{t.login_subtitle}</p>
+            <h2 className="text-lg font-extrabold text-slate-900">{t.login_title}</h2>
+            <p className="mt-0.5 text-[10px] leading-snug text-slate-500">{t.login_subtitle}</p>
           </div>
 
           {error && (
@@ -217,7 +217,7 @@ export const LoginPage: React.FC = () => {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+          <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
             <div>
               <label className="mb-1.5 flex items-center gap-1.5 text-[11px] font-bold text-slate-700">
                 <User className="h-3.5 w-3.5 text-slate-400" />
@@ -230,7 +230,7 @@ export const LoginPage: React.FC = () => {
                 onChange={(e) => setLoginInput(e.target.value)}
                 placeholder="+998901234567"
                 autoComplete="username"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
               />
             </div>
 
@@ -245,7 +245,7 @@ export const LoginPage: React.FC = () => {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={tx('Parolni kiriting', 'Введите пароль', 'Enter your password')}
                 autoComplete="current-password"
-                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2 text-xs text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-400 focus:bg-white focus:ring-2 focus:ring-blue-100"
                 leftIcon={<Lock className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />}
               />
             </div>
@@ -253,14 +253,14 @@ export const LoginPage: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-3 text-xs font-extrabold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 disabled:opacity-60"
+              className="mt-1 flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 py-2.5 text-xs font-extrabold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700 disabled:opacity-60"
             >
               <span>{loading ? tx('Kirilmoqda...', 'Вход...', 'Signing in...') : t.login_btn}</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
-          <p className="mt-5 text-center text-[11px] text-slate-500">
+          <p className="mt-4 text-center text-[10px] text-slate-500">
             {tx("Hisobingiz yo'qmi?", 'Нет аккаунта?', "Don't have an account?")}{' '}
             <Link to="/register" className="font-extrabold text-blue-600 hover:underline">
               {t.register_btn}
