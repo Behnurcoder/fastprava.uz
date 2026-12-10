@@ -60,7 +60,7 @@ export const Navbar: React.FC = () => {
             className="h-8 w-8 shrink-0 rounded-full bg-white object-contain p-0.5 shadow"
           />
           <span className="hidden min-[480px]:block text-[15px] font-extrabold italic tracking-tight text-slate-900 dark:text-white">
-            FASTPRAVA<span className="text-cyan-600 dark:text-cyan-400">.UZ</span>
+            FASTPRAVA<span className="text-[#F59E0B]">.UZ</span>
           </span>
         </Link>
 
@@ -87,6 +87,7 @@ export const Navbar: React.FC = () => {
               <a href="/#about" className={centerLinkClass}>{t.nav_about}</a>
               <a href="/#exams" className={centerLinkClass}>{t.nav_exams}</a>
               <a href="/#features" className={centerLinkClass}>{t.nav_features}</a>
+              <a href="/#faq" className={centerLinkClass}>{t.nav_faq}</a>
               <a href="/#contact" className={centerLinkClass}>{t.nav_contact}</a>
               <Link to="/tariffs" className={`${centerLinkClass} flex items-center gap-1 text-amber-600 hover:text-amber-500 dark:text-amber-300 dark:hover:text-amber-200`}>
                 <Sparkles className="h-3.5 w-3.5" />
@@ -194,7 +195,7 @@ export const Navbar: React.FC = () => {
               </Link>
               <Link
                 to="/register"
-                className="hidden min-[480px]:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-cyan-400 px-4 py-2 text-xs font-extrabold text-slate-950 shadow-lg shadow-cyan-500/30 transition hover:bg-cyan-300"
+                className="hidden min-[480px]:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#2563EB] px-4 py-2 text-xs font-extrabold text-white shadow-lg shadow-blue-900/20 transition hover:bg-blue-700"
               >
                 <span>{t.register_btn}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -264,7 +265,7 @@ export const Navbar: React.FC = () => {
                 <Link
                   to="/register"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex-1 rounded-full bg-cyan-400 px-4 py-3 text-center text-sm font-extrabold text-slate-950 shadow-lg shadow-cyan-500/25 transition hover:bg-cyan-300"
+                  className="flex-1 rounded-full bg-[#2563EB] px-4 py-3 text-center text-sm font-extrabold text-white shadow-lg shadow-blue-900/20 transition hover:bg-blue-700"
                 >
                   {t.register_btn}
                 </Link>

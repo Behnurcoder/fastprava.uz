@@ -1,5 +1,5 @@
 import React from 'react';
-import { Send, Phone, Mail, MapPin } from 'lucide-react';
+import { Send, Phone, Mail, MapPin, Video } from 'lucide-react';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
 
@@ -8,7 +8,7 @@ export const Footer: React.FC = () => {
   const { siteSettings, settingsLoaded } = useSiteSettings();
 
   return (
-    <footer className="bg-slate-900 text-slate-300 pt-12 pb-8 border-t border-slate-800">
+    <footer className="bg-[#101D35] text-slate-300 pt-12 pb-8 border-t border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           {/* Logo & Description */}
@@ -31,6 +31,9 @@ export const Footer: React.FC = () => {
               <a href={siteSettings.instagram_link || 'https://instagram.com/fastprava.uz'} target="_blank" rel="noreferrer" className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-pink-600 flex items-center justify-center text-slate-300 hover:text-white transition">
                 <span className="text-xs font-bold">IG</span>
               </a>
+              <a href="https://youtube.com/@fastpravauz" target="_blank" rel="noreferrer" aria-label="YouTube" className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-600 flex items-center justify-center text-slate-300 hover:text-white transition">
+                <Video className="w-4 h-4" />
+              </a>
             </div>
           </div>
 
@@ -43,6 +46,7 @@ export const Footer: React.FC = () => {
               <li><a href="/lessons" className="hover:text-white transition">{t.nav_lessons}</a></li>
               <li><a href="/road-signs" className="hover:text-white transition">{t.nav_signs}</a></li>
               <li><a href="/practical-videos" className="hover:text-white transition">{t.nav_practical}</a></li>
+              <li><a href="/#faq" className="hover:text-white transition">{t.nav_faq}</a></li>
             </ul>
           </div>
 

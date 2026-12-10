@@ -195,6 +195,31 @@ html, body, #root {
   animation: fp-headlight 1.8s ease-in-out infinite;
 }
 
+/* Premium login page: subtle, compositor-only animations. */
+@keyframes fp-fade-up {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fp-float {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(18px, -22px, 0); }
+}
+
+.fp-fade-up { animation: fp-fade-up 0.65s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.fp-float { animation: fp-float 9s ease-in-out infinite; }
+.fp-btn { transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease; }
+.fp-btn:hover { transform: translateY(-1px); }
+.fp-btn:active { transform: translateY(0); }
+.fp-input { transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fp-fade-up, .fp-float, .animate-car-drive,
+  .animate-speed-streak, .animate-road-dash, .animate-headlight {
+    animation: none !important;
+  }
+}
+
 /* When the fixed maintenance banner is visible, the sticky navbar sticks
    below it instead of sliding underneath it. */
 .maintenance-banner-on .app-navbar {
