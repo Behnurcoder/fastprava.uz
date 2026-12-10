@@ -21,10 +21,12 @@ const SCREEN_W = W - 2 * (GLASS_INSET + BEZEL);
 const SCREEN_H = H - 2 * (GLASS_INSET + BEZEL);
 const PLATEAU_H = 4.6;
 
-// Optional logo for the rear glass: put a licensed or own SVG/PNG at this
-// path (dark or coloured shape on transparent background). Without it an
-// original polished emblem is used.
+// Optional logo for the rear glass. Put a logo file you are licensed to use
+// at this path: an SVG is turned into real 3D relief (polished metal), a PNG
+// is used as a metal mask. Without the file the glass stays clean.
 const BACK_LOGO_URL = '/device/back-logo.svg';
+const LOGO_HEIGHT = 1.75; // ~17.5 mm, centred in the glass below the plateau
+const LOGO_Y = -2.3;
 
 function roundedRect(w: number, h: number, rTop: number, rBottom = rTop): THREE.Shape {
   const x = -w / 2;
@@ -54,35 +56,40 @@ function roundedPlane(w: number, h: number, r: number): THREE.ShapeGeometry {
   return geo;
 }
 
-/** White-on-transparent mask used as alphaMap for the rear logo. */
-function emblemCanvas(): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext('2d')!;
-  ctx.fillStyle = '#fff';
-  ctx.translate(128, 128);
-  // steering wheel: rim, hub and three spokes
-  ctx.beginPath();
-  ctx.arc(0, 0, 118, 0, Math.PI * 2);
-  ctx.arc(0, 0, 92, 0, Math.PI * 2, true);
-  ctx.fill('evenodd');
-  ctx.beginPath();
-  ctx.arc(0, 6, 28, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(-96, -10); ctx.lineTo(-26, -6); ctx.lineTo(-22, 20); ctx.lineTo(-90, 28); ctx.closePath();
-  ctx.moveTo(96, -10); ctx.lineTo(26, -6); ctx.lineTo(22, 20); ctx.lineTo(90, 28); ctx.closePath();
-  ctx.moveTo(-14, 30); ctx.lineTo(14, 30); ctx.lineTo(20, 96); ctx.lineTo(-20, 96); ctx.closePath();
-  ctx.fill();
-  return c;
-}
+type LogoAsset =
+  | { kind: 'relief'; geometry: THREE.ExtrudeGeometry }
+  | { kind: 'mask'; texture: THREE.Texture; aspect: number };
 
-async function customLogoCanvas(): Promise<HTMLCanvasElement | null> {
+/** Load the optional rear logo. SVG -> extruded relief, other image -> mask. */
+async function loadBackLogo(): Promise<LogoAsset | null> {
   try {
     const res = await fetch(BACK_LOGO_URL, { cache: 'force-cache' });
     const type = res.headers.get('content-type') ?? '';
     if (!res.ok || !type.startsWith('image/')) return null;
+
+    if (type.includes('svg')) {
+      const { SVGLoader } = await import('three/examples/jsm/loaders/SVGLoader.js');
+      const data = new SVGLoader().parse(await res.text());
+      const shapes = data.paths.flatMap((path) => path.toShapes());
+      if (!shapes.length) return null;
+      const geometry = new THREE.ExtrudeGeometry(shapes, {
+        depth: 1, bevelEnabled: true, bevelThickness: 0.6, bevelSize: 0.35, bevelSegments: 4, curveSegments: 48,
+      });
+      // SVG y points down: flip, then centre and scale to the target height
+      geometry.scale(1, -1, 1);
+      geometry.computeBoundingBox();
+      const box = geometry.boundingBox!;
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      geometry.translate(-center.x, -center.y, -box.min.z);
+      const k = LOGO_HEIGHT / size.y;
+      geometry.scale(k, k, 0.012 / size.z);
+      geometry.computeVertexNormals();
+      return { kind: 'relief', geometry };
+    }
+
     const url = URL.createObjectURL(await res.blob());
     const img = new Image();
     await new Promise<void>((resolve, reject) => {
@@ -91,21 +98,51 @@ async function customLogoCanvas(): Promise<HTMLCanvasElement | null> {
       img.src = url;
     });
     const c = document.createElement('canvas');
-    c.width = 512;
-    c.height = 512;
+    c.width = img.width;
+    c.height = img.height;
     const ctx = c.getContext('2d')!;
-    const scale = Math.min(512 / img.width, 512 / img.height);
-    const w = img.width * scale;
-    const h = img.height * scale;
-    ctx.drawImage(img, (512 - w) / 2, (512 - h) / 2, w, h);
+    ctx.drawImage(img, 0, 0);
     ctx.globalCompositeOperation = 'source-in';
     ctx.fillStyle = '#fff';
-    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillRect(0, 0, c.width, c.height);
     URL.revokeObjectURL(url);
-    return c;
+    return { kind: 'mask', texture: new THREE.CanvasTexture(c), aspect: img.width / img.height };
   } catch {
     return null;
   }
+}
+
+function BackLogo({ m }: { m: Materials }) {
+  const [asset, setAsset] = useState<LogoAsset | null>(null);
+  const invalidate = useThree((st) => st.invalidate);
+  useEffect(() => {
+    let alive = true;
+    loadBackLogo().then((a) => {
+      if (alive) { setAsset(a); invalidate(); }
+    });
+    return () => { alive = false; };
+  }, [invalidate]);
+  useEffect(() => () => {
+    if (asset?.kind === 'relief') asset.geometry.dispose();
+    if (asset?.kind === 'mask') asset.texture.dispose();
+  }, [asset]);
+  const maskMaterial = useMemo(
+    () => (asset?.kind === 'mask'
+      ? new THREE.MeshPhysicalMaterial({ color: '#b4b4bc', metalness: 1, roughness: 0.16, alphaMap: asset.texture, transparent: true })
+      : null),
+    [asset],
+  );
+  useEffect(() => () => maskMaterial?.dispose(), [maskMaterial]);
+
+  if (!asset) return null;
+  if (asset.kind === 'relief') {
+    return <mesh geometry={asset.geometry} material={m.logoMetal} position={[0, LOGO_Y, 0.004]} />;
+  }
+  return (
+    <mesh material={maskMaterial!} position={[0, LOGO_Y, 0.006]}>
+      <planeGeometry args={[LOGO_HEIGHT * asset.aspect, LOGO_HEIGHT]} />
+    </mesh>
+  );
 }
 
 function useMaterials() {
@@ -135,8 +172,11 @@ function useMaterials() {
     const cameraControl = new THREE.MeshPhysicalMaterial({
       color: '#15171c', metalness: 0.3, roughness: 0.08, clearcoat: 1,
     });
+    const logoMetal = new THREE.MeshPhysicalMaterial({
+      color: '#c8c8d0', metalness: 1, roughness: 0.14, clearcoat: 0.6, clearcoatRoughness: 0.08,
+    });
     return {
-      titanium, polished, blackGlass, backGlass, plateau, lensGlass, lensHousing, coating, flash, hole,
+      logoMetal, titanium, polished, blackGlass, backGlass, plateau, lensGlass, lensHousing, coating, flash, hole,
       antenna, cameraControl,
     };
   }, []);
@@ -196,7 +236,6 @@ function Phone({ language, reducedMotion }: { language: ScreenLanguage; reducedM
       glass: roundedPlane(glassW, glassH, R - GLASS_INSET),
       screen: roundedPlane(SCREEN_W, SCREEN_H, R - GLASS_INSET - BEZEL),
       plateau: plateauGeo,
-      logo: new THREE.PlaneGeometry(1.6, 1.6),
     };
   }, []);
 
@@ -225,33 +264,12 @@ function Phone({ language, reducedMotion }: { language: ScreenLanguage; reducedM
     return () => { alive = false; };
   }, [language, screen, invalidate]);
 
-  // rear logo (alpha mask over polished metal)
-  const logo = useMemo(() => {
-    const texture = new THREE.CanvasTexture(emblemCanvas());
-    const material = new THREE.MeshPhysicalMaterial({
-      color: '#8e8e96', metalness: 1, roughness: 0.16, alphaMap: texture, transparent: true,
-    });
-    return { texture, material };
-  }, []);
-  useEffect(() => {
-    let alive = true;
-    customLogoCanvas().then((canvas) => {
-      if (!alive || !canvas) return;
-      logo.texture.image = canvas;
-      logo.texture.needsUpdate = true;
-      invalidate();
-    });
-    return () => { alive = false; };
-  }, [logo, invalidate]);
-
   useEffect(() => () => {
     Object.values(geo).forEach((g) => g.dispose());
     Object.values(m).forEach((mat) => mat.dispose());
     screen.texture.dispose();
     screen.material.dispose();
-    logo.texture.dispose();
-    logo.material.dispose();
-  }, [geo, m, screen, logo]);
+  }, [geo, m, screen]);
 
   // pointer: drag to spin, mouse position tilts the phone
   useEffect(() => {
@@ -383,8 +401,8 @@ function Phone({ language, reducedMotion }: { language: ScreenLanguage; reducedM
         <mesh material={m.lensGlass} position={[2.55, 4.3, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.32, 0.32, 0.04, 40]} />
         </mesh>
-        {/* logo centred in the glass below the plateau */}
-        <mesh geometry={geo.logo} material={logo.material} position={[0, -2.35, 0.006]} />
+        {/* optional logo, centred in the glass below the plateau */}
+        <BackLogo m={m} />
       </group>
     </group>
   );
