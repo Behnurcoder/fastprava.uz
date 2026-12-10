@@ -161,15 +161,39 @@ TEMPLATES = [
 WSGI_APPLICATION = 'fastprava_core.wsgi.application'
 
 # ---------------------------------------------------------------------------
-# Database: PostgreSQL only (local development and production)
+# Database: PostgreSQL (local development and production)
 # ---------------------------------------------------------------------------
 # Set DATABASE_URL, e.g. postgresql://USER:PASSWORD@HOST:5432/DBNAME
 # or the separate DB_NAME / DB_USER / DB_PASSWORD / DB_HOST / DB_PORT values.
 # Local setup: scripts/local_postgres.ps1
+#
+# Temporary SQLite mode: DB_BACKEND=sqlite. The container entrypoint switches
+# to it by itself while the hosting panel's PostgreSQL is unreachable and the
+# site has never run on PostgreSQL (see docker-entrypoint.sh). The file lives
+# on the persistent volume: SQLITE_PATH, default /data/db.sqlite3.
 DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '60'))
 DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
+DB_BACKEND = os.getenv('DB_BACKEND', '').strip().lower()
 
-if DATABASE_URL:
+
+def default_sqlite_path():
+    configured = os.getenv('SQLITE_PATH', '').strip()
+    if configured:
+        return Path(configured)
+    if Path('/data').is_dir():
+        return Path('/data/db.sqlite3')
+    return BASE_DIR / 'db.sqlite3'
+
+
+if DB_BACKEND == 'sqlite':
+    DATABASES = {
+        'default': {
+            'ENGINE': 'django.db.backends.sqlite3',
+            'NAME': default_sqlite_path(),
+            'OPTIONS': {'timeout': 20},
+        }
+    }
+elif DATABASE_URL:
     DATABASES = {
         'default': dj_database_url.parse(
             DATABASE_URL,
@@ -191,23 +215,24 @@ else:
         }
     }
 
-if DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql':
-    from django.core.exceptions import ImproperlyConfigured
+if DB_BACKEND != 'sqlite':
+    if DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql':
+        from django.core.exceptions import ImproperlyConfigured
 
-    _scheme = DATABASE_URL.split('://', 1)[0] if DATABASE_URL else "(bo'sh)"
-    raise ImproperlyConfigured(
-        "FastPrava faqat PostgreSQL bilan ishlaydi, lekin DATABASE_URL sxemasi "
-        f"'{_scheme}' ({DATABASES['default']['ENGINE']}). DATABASE_URL "
-        "postgresql://USER:PASSWORD@HOST:5432/DBNAME bo'lishi kerak. Terminalda "
-        "o'rnatilgan DATABASE_URL .env dagidan ustun turadi - PowerShell'da "
-        "'Remove-Item Env:DATABASE_URL' bilan olib tashlang."
-    )
+        _scheme = DATABASE_URL.split('://', 1)[0] if DATABASE_URL else "(bo'sh)"
+        raise ImproperlyConfigured(
+            "DATABASE_URL PostgreSQL bo'lishi kerak, lekin sxemasi "
+            f"'{_scheme}' ({DATABASES['default']['ENGINE']}). Namuna: "
+            "postgresql://USER:PASSWORD@HOST:5432/DBNAME. SQLite uchun "
+            "DB_BACKEND=sqlite qo'ying. Terminalda o'rnatilgan DATABASE_URL .env "
+            "dagidan ustun turadi - PowerShell'da 'Remove-Item Env:DATABASE_URL'."
+        )
 
-_db_options = DATABASES['default'].setdefault('OPTIONS', {})
-_db_options.setdefault('connect_timeout', int(os.getenv('DB_CONNECT_TIMEOUT', '10')))
-_sslmode = os.getenv('DB_SSLMODE', '').strip()
-if _sslmode:
-    _db_options['sslmode'] = _sslmode
+    _db_options = DATABASES['default'].setdefault('OPTIONS', {})
+    _db_options.setdefault('connect_timeout', int(os.getenv('DB_CONNECT_TIMEOUT', '10')))
+    _sslmode = os.getenv('DB_SSLMODE', '').strip()
+    if _sslmode:
+        _db_options['sslmode'] = _sslmode
 
 AUTH_USER_MODEL = 'accounts.User'
 
