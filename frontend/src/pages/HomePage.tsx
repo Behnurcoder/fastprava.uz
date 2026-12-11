@@ -10,6 +10,7 @@ import {
   Download, Smartphone, WifiOff, User
 } from 'lucide-react';
 import { PhoneHero } from '../components/PhoneHero';
+import { RotatingVehicle } from '../components/RotatingVehicle';
 
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
@@ -80,6 +81,7 @@ export const HomePage: React.FC = () => {
       title: tx('Motosikllar', 'Мотоциклы', 'Motorcycles'),
       age: tx('16+', '16+', '16+'),
       desc: tx('Mototsikl va motorollerlar uchun.', 'Для мотоциклов и мотороллеров.', 'For motorcycles and scooters.'),
+      image: '/categories/a.png',
       visual: '🏍️'
     },
     {
@@ -87,6 +89,7 @@ export const HomePage: React.FC = () => {
       title: tx('Yengil avtomobillar', 'Легковые автомобили', 'Passenger cars'),
       age: tx('18+', '18+', '18+'),
       desc: tx('Yengil avtomobillar uchun.', 'Для легковых автомобилей.', 'For passenger cars.'),
+      image: '/categories/b.png',
       visual: '🚗'
     },
     {
@@ -94,6 +97,7 @@ export const HomePage: React.FC = () => {
       title: tx('Yuk avtomobillari', 'Грузовые автомобили', 'Trucks'),
       age: tx('18+', '18+', '18+'),
       desc: tx('Yuk tashish avtomobillari uchun.', 'Для грузовых автомобилей.', 'For trucks.'),
+      image: '/categories/c.png',
       visual: '🚚'
     },
     {
@@ -101,6 +105,7 @@ export const HomePage: React.FC = () => {
       title: tx('Avtobuslar', 'Автобусы', 'Buses'),
       age: tx('21+', '21+', '21+'),
       desc: tx('Avtobuslar uchun.', 'Для автобусов.', 'For buses.'),
+      image: '/categories/d.png',
       visual: '🚌'
     },
     {
@@ -108,6 +113,7 @@ export const HomePage: React.FC = () => {
       title: tx('Tirkamali transport', 'Транспорт с прицепом', 'Vehicles with trailers'),
       age: tx('19+', '19+', '19+'),
       desc: tx('Tirkamali yuk transporti uchun.', 'Для грузового транспорта с прицепом.', 'For trucks with trailers.'),
+      image: '/categories/be-ce.png',
       visual: '🚛'
     },
     {
@@ -115,6 +121,7 @@ export const HomePage: React.FC = () => {
       title: tx('Avtobuslar (tirkamali)', 'Автобусы (с прицепом)', 'Buses with trailers'),
       age: tx('21+', '21+', '21+'),
       desc: tx('Tirkamali avtobuslar uchun.', 'Для автобусов с прицепом.', 'For buses with trailers.'),
+      image: '/categories/de.png',
       visual: '🚍'
     }
   ];
@@ -499,7 +506,7 @@ export const HomePage: React.FC = () => {
                       </h3>
                     </div>
                   </div>
-                  <span className="shrink-0 text-4xl leading-none drop-shadow-sm" aria-hidden="true">{item.visual}</span>
+                  <RotatingVehicle src={item.image} alt={item.title} fallback={item.visual} />
                 </div>
 
                 <div className="mt-4 flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
