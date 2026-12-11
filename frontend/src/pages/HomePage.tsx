@@ -81,7 +81,7 @@ export const HomePage: React.FC = () => {
       title: tx('Motosikllar', 'Мотоциклы', 'Motorcycles'),
       age: tx('16+', '16+', '16+'),
       desc: tx('Mototsikl va motorollerlar uchun.', 'Для мотоциклов и мотороллеров.', 'For motorcycles and scooters.'),
-      image: '/categories/a.png',
+      image: '/assets/categories/a.png',
       visual: '🏍️'
     },
     {
@@ -89,7 +89,7 @@ export const HomePage: React.FC = () => {
       title: tx('Yengil avtomobillar', 'Легковые автомобили', 'Passenger cars'),
       age: tx('18+', '18+', '18+'),
       desc: tx('Yengil avtomobillar uchun.', 'Для легковых автомобилей.', 'For passenger cars.'),
-      image: '/categories/b.png',
+      image: '/assets/categories/b.png',
       visual: '🚗'
     },
     {
@@ -97,7 +97,7 @@ export const HomePage: React.FC = () => {
       title: tx('Yuk avtomobillari', 'Грузовые автомобили', 'Trucks'),
       age: tx('18+', '18+', '18+'),
       desc: tx('Yuk tashish avtomobillari uchun.', 'Для грузовых автомобилей.', 'For trucks.'),
-      image: '/categories/c.png',
+      image: '/assets/categories/c.png',
       visual: '🚚'
     },
     {
@@ -105,7 +105,7 @@ export const HomePage: React.FC = () => {
       title: tx('Avtobuslar', 'Автобусы', 'Buses'),
       age: tx('21+', '21+', '21+'),
       desc: tx('Avtobuslar uchun.', 'Для автобусов.', 'For buses.'),
-      image: '/categories/d.png',
+      image: '/assets/categories/d.png',
       visual: '🚌'
     },
     {
@@ -113,7 +113,7 @@ export const HomePage: React.FC = () => {
       title: tx('Tirkamali transport', 'Транспорт с прицепом', 'Vehicles with trailers'),
       age: tx('19+', '19+', '19+'),
       desc: tx('Tirkamali yuk transporti uchun.', 'Для грузового транспорта с прицепом.', 'For trucks with trailers.'),
-      image: '/categories/be-ce.png',
+      image: '/assets/categories/be-ce.png',
       visual: '🚛'
     },
     {
@@ -121,7 +121,7 @@ export const HomePage: React.FC = () => {
       title: tx('Avtobuslar (tirkamali)', 'Автобусы (с прицепом)', 'Buses with trailers'),
       age: tx('21+', '21+', '21+'),
       desc: tx('Tirkamali avtobuslar uchun.', 'Для автобусов с прицепом.', 'For buses with trailers.'),
-      image: '/categories/de.png',
+      image: '/assets/categories/de.png',
       visual: '🚍'
     }
   ];
