@@ -7,7 +7,7 @@ import {
   CheckCircle2, ShieldCheck, ArrowRight, BookOpen,
   Sparkles, Play, HelpCircle, Phone, Mail, MapPin,
   ChevronDown, ChevronUp, Layers, Check, Send, Zap, FileText,
-  Download, Smartphone, WifiOff
+  Download, Smartphone, WifiOff, User
 } from 'lucide-react';
 import { PhoneHero } from '../components/PhoneHero';
 
@@ -76,44 +76,46 @@ export const HomePage: React.FC = () => {
 
   const licenseCategories = [
     {
-      code: "A toifasi",
-      title: tx("Mototsikllar va motorollerlar", "Мотоциклы и мотороллеры", "Motorcycles and scooters"),
-      age: tx("16 yoshdan", "с 16 лет", "from age 16"),
-      desc: tx("Dvigatel sig'imi 50 sm³ dan yuqori bo'lgan mototransport vositalari.", "Мототранспорт с объёмом двигателя более 50 см³.", "Motor vehicles with engine capacity over 50 cm³."),
-      icon: "🏍️",
-      badge: tx("Moped va moto", "Мопеды и мото", "Moped & moto")
+      code: 'A',
+      title: tx('Motosikllar', 'Мотоциклы', 'Motorcycles'),
+      age: tx('16+', '16+', '16+'),
+      desc: tx('Mototsikl va motorollerlar uchun.', 'Для мотоциклов и мотороллеров.', 'For motorcycles and scooters.'),
+      visual: '🏍️'
     },
     {
-      code: "B toifasi",
-      title: tx("Yengil avtomobillar", "Легковые автомобили", "Passenger cars"),
-      age: tx("18 yoshdan", "с 18 лет", "from age 18"),
-      desc: tx("To'liq vazni 3500 kg dan oshmaydigan, 8 tagacha o'rindiqli avtomobillar.", "Автомобили массой до 3500 кг и не более чем с 8 пассажирскими местами.", "Vehicles up to 3500 kg with no more than 8 passenger seats."),
-      icon: "🚗",
-      badge: tx("Eng ommabop", "Самая популярная", "Most popular")
+      code: 'B',
+      title: tx('Yengil avtomobillar', 'Легковые автомобили', 'Passenger cars'),
+      age: tx('18+', '18+', '18+'),
+      desc: tx('Yengil avtomobillar uchun.', 'Для легковых автомобилей.', 'For passenger cars.'),
+      visual: '🚗'
     },
     {
-      code: "C toifasi",
-      title: tx("Yuk avtomobillari", "Грузовые автомобили", "Trucks"),
-      age: tx("18 yoshdan", "с 18 лет", "from age 18"),
-      desc: tx("Ruxsat etilgan to'liq vazni 3500 kg dan ortiq bo'lgan og'ir yuk mashinalari.", "Тяжёлые грузовые автомобили полной массой более 3500 кг.", "Heavy trucks with a permitted gross weight over 3500 kg."),
-      icon: "🚚",
-      badge: tx("Tijoriy yuk", "Коммерческий транспорт", "Commercial freight")
+      code: 'C',
+      title: tx('Yuk avtomobillari', 'Грузовые автомобили', 'Trucks'),
+      age: tx('18+', '18+', '18+'),
+      desc: tx('Yuk tashish avtomobillari uchun.', 'Для грузовых автомобилей.', 'For trucks.'),
+      visual: '🚚'
     },
     {
-      code: "D toifasi",
-      title: tx("Avtobuslar", "Автобусы", "Buses"),
-      age: tx("21 yoshdan", "с 21 года", "from age 21"),
-      desc: tx("Haydovchi o'rnidan tashqari o'rindiqlar soni 8 tadan ortiq yo'lovchi transporti.", "Пассажирский транспорт с более чем 8 местами помимо места водителя.", "Passenger vehicles with more than 8 seats besides the driver's seat."),
-      icon: "🚌",
-      badge: tx("Jamoat transporti", "Общественный транспорт", "Public transport")
+      code: 'D',
+      title: tx('Avtobuslar', 'Автобусы', 'Buses'),
+      age: tx('21+', '21+', '21+'),
+      desc: tx('Avtobuslar uchun.', 'Для автобусов.', 'For buses.'),
+      visual: '🚌'
     },
     {
-      code: "BE / CE toifalari",
-      title: tx("Tirkamali transportlar", "Транспорт с прицепом", "Vehicles with trailers"),
-      age: tx("19 yoshdan", "с 19 лет", "from age 19"),
-      desc: tx("Og'ir tirkamalarga ega yengil va yuk avtomobillarini boshqarish huquqi.", "Право управления легковыми и грузовыми автомобилями с тяжёлыми прицепами.", "The right to drive cars and trucks with heavy trailers."),
-      icon: "🚛",
-      badge: tx("Tirkamalar", "Прицепы", "Trailers")
+      code: 'BE / CE',
+      title: tx('Tirkamali transport', 'Транспорт с прицепом', 'Vehicles with trailers'),
+      age: tx('19+', '19+', '19+'),
+      desc: tx('Tirkamali yuk transporti uchun.', 'Для грузового транспорта с прицепом.', 'For trucks with trailers.'),
+      visual: '🚛'
+    },
+    {
+      code: 'DE',
+      title: tx('Avtobuslar (tirkamali)', 'Автобусы (с прицепом)', 'Buses with trailers'),
+      age: tx('21+', '21+', '21+'),
+      desc: tx('Tirkamali avtobuslar uchun.', 'Для автобусов с прицепом.', 'For buses with trailers.'),
+      visual: '🚍'
     }
   ];
 
@@ -459,46 +461,55 @@ export const HomePage: React.FC = () => {
       </section>
 
       {/* SECTION 3: HAYDOVCHILIK TOIFALARI (PRAVA TURLARI) */}
-      <section id="categories" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
-        <div className="text-center max-w-3xl mx-auto space-y-4">
-          <span className="px-3 py-1 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 text-xs font-extrabold uppercase rounded-full">
-            {tx('Guvohnoma turlari', 'Категории водительских прав', 'Licence categories')}
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
-            {tx('Haydovchilik Toifalari va Talablari', 'Категории вождения и требования', 'Driving categories and requirements')}
-          </h2>
-          <p className="text-sm text-slate-600 dark:text-slate-300">
-            {tx("Platformamizda barcha toifalar bo'yicha rasmiy o'quv dasturi to'liq qamrab olingan", 'На платформе полностью представлены официальные программы обучения по всем категориям', 'Our platform covers the official curriculum for all categories')}
-          </p>
-        </div>
+      <section id="categories" className="relative overflow-hidden rounded-3xl bg-gradient-to-b from-sky-100 via-blue-50 to-white dark:from-slate-900 dark:via-slate-950 dark:to-slate-950 px-4 py-12 sm:px-8 lg:px-12 shadow-sm">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-70 bg-[radial-gradient(circle_at_8%_18%,rgba(37,99,235,0.18),transparent_35%),radial-gradient(circle_at_92%_8%,rgba(245,158,11,0.18),transparent_30%)]" />
+        <div className="relative mx-auto max-w-6xl space-y-10">
+          <div className="text-center max-w-3xl mx-auto space-y-4">
+            <span className="inline-block px-3.5 py-1.5 bg-amber-400 text-slate-900 text-[11px] font-extrabold uppercase tracking-wide rounded-full shadow">
+              {tx('Guvohnoma turlari', 'Категории водительских прав', 'Licence categories')}
+            </span>
+            <h2 className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white">
+              {tx('Haydovchilik Toifalari', 'Категории вождения', 'Driving categories')}{' '}
+              <span className="text-amber-500">{tx('va', 'и', 'and')}</span>{' '}
+              {tx('Talablari', 'требования', 'requirements')}
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              {tx("Platformamizda barcha toifalar bo'yicha rasmiy o'quv dasturi to'liq qamrab olingan", 'На платформе полностью представлены официальные программы обучения по всем категориям', 'Our platform covers the official curriculum for all categories')}
+            </p>
+            <div className="mx-auto h-1 w-28 rounded-full bg-gradient-to-r from-amber-400 via-orange-400 to-amber-400" />
+          </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {licenseCategories.map((item, idx) => (
-            <div
-              key={idx}
-              className="bg-white dark:bg-slate-900 p-6 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-md transition space-y-4 flex flex-col justify-between"
-            >
-              <div className="space-y-3">
-                <div className="flex justify-between items-center">
-                  <span className="text-3xl">{item.icon}</span>
-                  <span className="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                    {item.badge}
-                  </span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {licenseCategories.map((item, idx) => (
+              <div
+                key={idx}
+                className="rounded-2xl border border-white/80 bg-white/90 dark:border-white/10 dark:bg-slate-900/80 p-5 shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex min-w-0 items-start gap-3">
+                    <span className="flex h-14 w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-[#101D35] px-1 text-sm font-black italic text-white shadow">
+                      {item.code}
+                    </span>
+                    <div className="min-w-0 pt-0.5">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        {tx('Toifasi', 'Категория', 'Category')}
+                      </p>
+                      <h3 className="text-base font-extrabold leading-tight text-slate-900 underline decoration-amber-400 decoration-2 underline-offset-4 dark:text-white">
+                        {item.title}
+                      </h3>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-4xl leading-none drop-shadow-sm" aria-hidden="true">{item.visual}</span>
                 </div>
-                <h3 className="font-extrabold text-base text-slate-900 dark:text-white">
-                  {tx(item.code, item.code.replace('toifasi', 'категория'), item.code.replace('toifasi', 'category'))} — {item.title}
-                </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                  {item.desc}
-                </p>
-              </div>
 
-              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex justify-between items-center text-xs">
-                <span className="text-slate-400">{tx('Yoshi:', 'Возраст:', 'Age:')} <strong className="text-slate-800 dark:text-slate-200">{item.age}</strong></span>
-                <span className="text-brand-600 dark:text-blue-400 font-bold">{tx('Dastur mavjud ✓', 'Программа доступна ✓', 'Programme available ✓')}</span>
+                <div className="mt-4 flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
+                  <User className="h-3.5 w-3.5 text-slate-500" />
+                  <span>{tx('Yosh:', 'Возраст:', 'Age:')} <strong className="text-slate-900 dark:text-white">{item.age}</strong></span>
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">{item.desc}</p>
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       </section>
 
