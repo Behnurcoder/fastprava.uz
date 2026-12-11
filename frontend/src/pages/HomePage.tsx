@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { PhoneHero } from '../components/PhoneHero';
 import { RotatingVehicle } from '../components/RotatingVehicle';
+// Heavy three.js code is loaded only on the home page, in its own chunk.
+const Vehicle3D = lazy(() => import('../components/Vehicle3D').then((m) => ({ default: m.Vehicle3D })));
 
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
@@ -81,6 +83,7 @@ export const HomePage: React.FC = () => {
       title: tx('Motosikllar', 'Мотоциклы', 'Motorcycles'),
       age: tx('16+', '16+', '16+'),
       desc: tx('Mototsikl va motorollerlar uchun.', 'Для мотоциклов и мотороллеров.', 'For motorcycles and scooters.'),
+      model: 'procedural',
       image: '/assets/categories/a.png',
       visual: '🏍️'
     },
@@ -89,6 +92,7 @@ export const HomePage: React.FC = () => {
       title: tx('Yengil avtomobillar', 'Легковые автомобили', 'Passenger cars'),
       age: tx('18+', '18+', '18+'),
       desc: tx('Yengil avtomobillar uchun.', 'Для легковых автомобилей.', 'For passenger cars.'),
+      model: '/models/car.glb',
       image: '/assets/categories/b.png',
       visual: '🚗'
     },
@@ -97,6 +101,7 @@ export const HomePage: React.FC = () => {
       title: tx('Yuk avtomobillari', 'Грузовые автомобили', 'Trucks'),
       age: tx('18+', '18+', '18+'),
       desc: tx('Yuk tashish avtomobillari uchun.', 'Для грузовых автомобилей.', 'For trucks.'),
+      model: '/models/truck.glb',
       image: '/assets/categories/c.png',
       visual: '🚚'
     },
@@ -105,6 +110,7 @@ export const HomePage: React.FC = () => {
       title: tx('Avtobuslar', 'Автобусы', 'Buses'),
       age: tx('21+', '21+', '21+'),
       desc: tx('Avtobuslar uchun.', 'Для автобусов.', 'For buses.'),
+      model: '/models/bus.glb',
       image: '/assets/categories/d.png',
       visual: '🚌'
     },
@@ -113,6 +119,7 @@ export const HomePage: React.FC = () => {
       title: tx('Tirkamali transport', 'Транспорт с прицепом', 'Vehicles with trailers'),
       age: tx('19+', '19+', '19+'),
       desc: tx('Tirkamali yuk transporti uchun.', 'Для грузового транспорта с прицепом.', 'For trucks with trailers.'),
+      model: '/models/truck.glb',
       image: '/assets/categories/be-ce.png',
       visual: '🚛'
     },
@@ -121,6 +128,7 @@ export const HomePage: React.FC = () => {
       title: tx('Avtobuslar (tirkamali)', 'Автобусы (с прицепом)', 'Buses with trailers'),
       age: tx('21+', '21+', '21+'),
       desc: tx('Tirkamali avtobuslar uchun.', 'Для автобусов с прицепом.', 'For buses with trailers.'),
+      model: '/models/bus.glb',
       image: '/assets/categories/de.png',
       visual: '🚍'
     }
@@ -506,7 +514,9 @@ export const HomePage: React.FC = () => {
                       </h3>
                     </div>
                   </div>
-                  <RotatingVehicle src={item.image} alt={item.title} fallback={item.visual} />
+                  <Suspense fallback={<RotatingVehicle src={item.image} alt={item.title} fallback={item.visual} />}>
+                    <Vehicle3D model={item.model} src={item.image} alt={item.title} fallback={item.visual} />
+                  </Suspense>
                 </div>
 
                 <div className="mt-4 flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">

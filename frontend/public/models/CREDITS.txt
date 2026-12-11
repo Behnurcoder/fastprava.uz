@@ -1,0 +1,10 @@
+3D model sources (free / open licence):
+
+car.glb   - ToyCar, Khronos glTF Sample Assets (CC BY 4.0)
+            https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ToyCar
+truck.glb - CesiumMilkTruck, Khronos glTF Sample Assets (CC BY 4.0)
+            https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CesiumMilkTruck
+bus.glb   - London double-decker bus by vasyl-pavlyuchok (CC BY 4.0)
+            https://github.com/vasyl-pavlyuchok/london-bus-3d
+
+Motorcycle (category A) is generated procedurally with three.js geometry, no external asset.
