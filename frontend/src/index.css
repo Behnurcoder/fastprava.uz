@@ -222,8 +222,16 @@ html, body, #root {
 
 /* When the fixed maintenance banner is visible, the sticky navbar sticks
    below it instead of sliding underneath it. */
-.maintenance-banner-on .app-navbar {
+.maintenance-banner-on .app-navbar.sticky {
   top: 2.25rem;
+}
+
+/* Login page: the navy hero starts behind the navbar so its colour is the
+   navbar's background (and stays with the page while the navbar scrolls).
+   Navbar height = pt-3 (12px) + pill row (48px) = 60px. */
+.fp-login-hero {
+  margin-top: -60px;
+  padding-top: 60px;
 }
 
 /* Same for the cabinet sidebar: its brand header must stay fully visible

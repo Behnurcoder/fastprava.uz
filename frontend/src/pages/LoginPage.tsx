@@ -91,7 +91,7 @@ export const LoginPage: React.FC = () => {
   ];
 
   return (
-    <section className="fp-login relative isolate overflow-hidden bg-[#101D35] text-white">
+    <section className="fp-login fp-login-hero relative isolate overflow-hidden bg-[#101D35] text-white">
       {/* Lightweight background layers: transform/opacity only, no heavy filters. */}
       <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_18%_10%,rgba(37,99,235,0.28),transparent_42%),radial-gradient(circle_at_82%_88%,rgba(245,158,11,0.14),transparent_45%)]" />
       <div className="fp-float pointer-events-none absolute -left-24 top-16 -z-10 h-72 w-72 rounded-full bg-[#2563EB]/20 blur-3xl" />
