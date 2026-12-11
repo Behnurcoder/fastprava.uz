@@ -9,9 +9,8 @@ import {
   LayoutDashboard, Sun, Moon, ArrowRight,
 } from 'lucide-react';
 
-// Transparent navbar pills: the page/hero background stays visible behind them.
 const pillClass =
-  'flex items-center rounded-full border border-slate-200/50 bg-transparent shadow-none dark:border-white/15 dark:bg-transparent dark:shadow-none';
+  'flex items-center rounded-full border border-slate-200/70 bg-white/70 shadow-xl shadow-slate-900/10 backdrop-blur-md dark:border-white/10 dark:bg-slate-950/85 dark:shadow-slate-950/25';
 
 const centerLinkClass =
   'whitespace-nowrap rounded-full px-4 py-2 text-[13px] font-semibold text-slate-600 transition hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white';
@@ -23,6 +22,9 @@ export const Navbar: React.FC = () => {
   const { siteSettings, settingsLoaded } = useSiteSettings();
   const navigate = useNavigate();
   const location = useLocation();
+  // The login hero is navy, so the sticky navbar must use the same background
+  // instead of showing the light page background as a white strip above it.
+  const isDarkHeroPage = location.pathname === '/login';
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langDropdown, setLangDropdown] = useState(false);
@@ -48,7 +50,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className="app-navbar sticky top-0 z-50 px-3 pt-3 sm:px-5">
+    <nav className={`app-navbar sticky top-0 z-50 px-3 pt-3 sm:px-5 ${isDarkHeroPage ? 'bg-[#101D35]' : ''}`}>
       <div className="relative mx-auto flex max-w-[1400px] items-center justify-between gap-2.5 sm:gap-3">
         {/* Logo pill */}
         <Link
