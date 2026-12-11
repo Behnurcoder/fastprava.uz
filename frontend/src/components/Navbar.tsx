@@ -22,10 +22,6 @@ export const Navbar: React.FC = () => {
   const { siteSettings, settingsLoaded } = useSiteSettings();
   const navigate = useNavigate();
   const location = useLocation();
-  // On the navy login hero the navbar scrolls with the page (not sticky), and
-  // the hero's own background shows through behind the pills.
-  const isDarkHeroPage = location.pathname === '/login';
-
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [langDropdown, setLangDropdown] = useState(false);
 
@@ -50,7 +46,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className={`app-navbar z-50 px-3 pt-3 sm:px-5 ${isDarkHeroPage ? 'relative' : 'sticky top-0'}`}>
+    <nav className="app-navbar sticky top-0 z-50 px-3 pt-3 sm:px-5">
       <div className="relative mx-auto flex max-w-[1400px] items-center justify-between gap-2.5 sm:gap-3">
         {/* Logo pill */}
         <Link
