@@ -3,9 +3,9 @@
 #
 #   1. wait for MongoDB Atlas (MONGODB_URI),
 #   2. apply migrations (with retries; creates collections and indexes),
-#   3. one time only: copy the old PostgreSQL/SQLite data into the still-empty
-#      MongoDB database when LEGACY_DATABASE_URL is set (IMPORT_LEGACY=0
-#      disables it),
+#   3. one time only: copy the old data (LEGACY_DATABASE_URL, or the SQLite
+#      file on the /data volume) into the still-empty MongoDB database
+#      (IMPORT_LEGACY=0 disables it),
 #   4. start the Telegram bot worker and the web server.
 set -e
 
@@ -36,11 +36,29 @@ else
   # gunicorn starts faster (set AUTO_MIGRATE=1 explicitly to keep it).
   export AUTO_MIGRATE="${AUTO_MIGRATE:-0}"
 
-  # One-time move of the old PostgreSQL data. Does nothing when MongoDB
-  # already has users, so it is safe on every start.
-  if [ -n "${LEGACY_DATABASE_URL:-}" ] && [ "${IMPORT_LEGACY:-1}" != "0" ]; then
-    python manage.py import_legacy --if-empty \
-      || echo "[fastprava] WARNING: PostgreSQL -> MongoDB import failed; see the log above"
+  # One-time move of the old data into MongoDB. Does nothing when MongoDB
+  # already has users, so it is safe on every start. Source: the PostgreSQL
+  # database in LEGACY_DATABASE_URL, otherwise the newest SQLite file the
+  # previous deployment ran on (/data/db.sqlite3 on the hosting volume).
+  if [ "${IMPORT_LEGACY:-1}" != "0" ]; then
+    if [ -n "${LEGACY_DATABASE_URL:-}" ]; then
+      python manage.py import_legacy --if-empty \
+        || echo "[fastprava] WARNING: PostgreSQL -> MongoDB import failed; see the log above"
+    else
+      sqlite_file=""
+      for candidate in "${SQLITE_PATH:-}" /data/db.sqlite3 /app/data/db.sqlite3; do
+        if [ -n "$candidate" ] && [ -s "$candidate" ]; then
+          if [ -z "$sqlite_file" ] || [ "$candidate" -nt "$sqlite_file" ]; then
+            sqlite_file="$candidate"
+          fi
+        fi
+      done
+      if [ -n "$sqlite_file" ]; then
+        echo "[fastprava] importing old SQLite data from $sqlite_file (only if MongoDB is empty)"
+        python manage.py import_legacy --if-empty --sqlite "$sqlite_file" \
+          || echo "[fastprava] WARNING: SQLite -> MongoDB import failed; see the log above"
+      fi
+    fi
   fi
 fi
 

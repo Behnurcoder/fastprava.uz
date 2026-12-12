@@ -75,9 +75,10 @@ yaratadi. Lokal: `.env` ga `MONGODB_URI` yozing va `run_servers.bat` ni ishga tu
 > Yozuvlar ID'si endi son emas, 24 belgili ObjectId (masalan `6750f0c2a1b2c3d4e5f60718`).
 > Excel importidagi `category_id` ustuniga ham shu ID yoziladi.
 
-**Eski PostgreSQL ma'lumotlarini ko'chirish (bir marta):** Atlas bazasi bo'sh bo'lsa,
-`LEGACY_DATABASE_URL` qo'yilganda konteyner barcha ma'lumotni avtomatik ko'chiradi
-(`IMPORT_LEGACY=0` o'chiradi). Qo'lda:
+**Eski ma'lumotlarni ko'chirish (bir marta):** Atlas bazasi bo'sh bo'lsa, konteyner
+birinchi ishga tushishda barcha ma'lumotni avtomatik ko'chiradi: `LEGACY_DATABASE_URL`
+qo'yilgan bo'lsa PostgreSQL'dan, aks holda volume'dagi eng yangi SQLite fayldan
+(`/data/db.sqlite3`). `IMPORT_LEGACY=0` buni o'chiradi. Qo'lda:
 
 ```bash
 LEGACY_DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME python manage.py import_legacy
