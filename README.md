@@ -9,7 +9,7 @@
 ### Backend
 - **Python 3.12+ & Django 5.x**
 - **Django REST Framework (DRF)**
-- **PostgreSQL** (yagona baza: lokalda `scripts/local_postgres.ps1`, deployda compose ichidagi `db`)
+- **MongoDB Atlas** (`django-mongodb-backend`; ulanish: `MONGODB_URI`)
 - **SimpleJWT (JWT Authentication)**
 - **OpenPyXL** (Excel XLSX import va shablonlar eksporti)
 

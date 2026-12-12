@@ -52,7 +52,7 @@ class SiteSettingsSerializer(serializers.ModelSerializer):
             bool(instance.translations_json.get('android_apk_enabled', True))
             if isinstance(instance.translations_json, dict) else True
         )
-        data['ai_enabled'] = AISettings.objects.filter(pk=1).values_list('is_enabled', flat=True).first()
+        data['ai_enabled'] = AISettings.objects.order_by('pk').values_list('is_enabled', flat=True).first()
         if data['ai_enabled'] is None:
             data['ai_enabled'] = True
         return data

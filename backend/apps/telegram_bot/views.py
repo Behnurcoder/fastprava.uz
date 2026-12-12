@@ -25,6 +25,7 @@ from .maintenance import (
     maintenance_status,
 )
 from .models import BotMessage, BotUser, TelegramSettings
+from fastprava_core.mongo import is_object_id
 
 
 def _api():
@@ -398,7 +399,7 @@ class TelegramSupportThreadDetailView(views.APIView):
     permission_classes = [IsSuperAdmin]
 
     def get(self, request, thread_id: int):
-        thread = BotUser.objects.filter(pk=thread_id).first()
+        thread = BotUser.objects.filter(pk=thread_id).first() if is_object_id(thread_id) else None
         if not thread:
             return Response({'detail': 'Suhbat topilmadi.'}, status=status.HTTP_404_NOT_FOUND)
         thread.messages.filter(direction=BotMessage.DIRECTION_USER).update(is_read=True)
@@ -420,7 +421,7 @@ class TelegramSupportThreadDetailView(views.APIView):
         })
 
     def post(self, request, thread_id: int):
-        thread = BotUser.objects.filter(pk=thread_id).first()
+        thread = BotUser.objects.filter(pk=thread_id).first() if is_object_id(thread_id) else None
         if not thread:
             return Response({'detail': 'Suhbat topilmadi.'}, status=status.HTTP_404_NOT_FOUND)
         text = str((request.data or {}).get('text') or '').strip()
@@ -494,7 +495,7 @@ class TelegramBotAdminsView(views.APIView):
 
     def delete(self, request):
         admin_id = (request.data or {}).get('id')
-        target = BotUser.objects.filter(pk=admin_id).first()
+        target = BotUser.objects.filter(pk=admin_id).first() if is_object_id(admin_id) else None
         if not target:
             return Response({'detail': 'Admin topilmadi.'}, status=status.HTTP_404_NOT_FOUND)
         if target.is_superadmin:
@@ -539,7 +540,7 @@ class TelegramSiteAdminsView(views.APIView):
 
     def delete(self, request):
         user_id = (request.data or {}).get('id')
-        target = User.objects.filter(pk=user_id).first()
+        target = User.objects.filter(pk=user_id).first() if is_object_id(user_id) else None
         if not target:
             return Response({'detail': 'Foydalanuvchi topilmadi.'}, status=status.HTTP_404_NOT_FOUND)
         if target.role != UserRole.ADMIN:

@@ -1,21 +1,9 @@
-# Self-hosted stack (PostgreSQL + Django + nginx).
+# Self-hosted stack (Django + nginx); the database is MongoDB Atlas (MONGODB_URI).
 # For a single container on hosting panels use the repo-root docker-compose.yml.
 #
 # Every variable has a safe default so `docker compose up -d --build` works
 # even when no .env file was created; override them in production.
 services:
-  db:
-    image: postgres:16-alpine
-    container_name: fastprava_postgres
-    restart: always
-    environment:
-      POSTGRES_DB: ${POSTGRES_DB:-fastprava_db}
-      POSTGRES_USER: ${POSTGRES_USER:-fastprava_user}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fastprava_change_me}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    # Not published on the host: only the backend container needs it.
-
   backend:
     build:
       context: ..
@@ -31,9 +19,8 @@ services:
     environment:
       - DEBUG=False
       - SECRET_KEY=${SECRET_KEY:-fastprava_change_me_secret}
-      - DATABASE_URL=postgresql://${POSTGRES_USER:-fastprava_user}:${POSTGRES_PASSWORD:-fastprava_change_me}@db:5432/${POSTGRES_DB:-fastprava_db}
-    depends_on:
-      - db
+      - MONGODB_URI=${MONGODB_URI:?Set MONGODB_URI to the MongoDB Atlas connection string}
+      - MONGODB_NAME=${MONGODB_NAME:-fastprava}
     ports:
       - "8000:8000"
 
@@ -51,6 +38,3 @@ services:
       - ../static:/var/www/static
     depends_on:
       - backend
-
-volumes:
-  postgres_data:

@@ -9,6 +9,7 @@ from apps.tests_quiz.models import TestCategory, Test, Question, AnswerOption, T
 from apps.materials.models import Lesson, PracticalVideo, RoadSign, SignCategory
 from apps.settings_monitoring.models import SiteSettings, Announcement
 from apps.ai_assistant.models import AISettings
+from fastprava_core.mongo import get_singleton
 
 class Command(BaseCommand):
     help = "Seeds comprehensive initial data for FASTPRAVA.UZ LMS platform"
@@ -67,7 +68,7 @@ class Command(BaseCommand):
         self.stdout.write("FASTPRAVA.UZ ma'lumotlarini yuklash boshlandi...")
 
         # 1. Site Settings
-        site_settings, _ = SiteSettings.objects.get_or_create(id=1)
+        site_settings = get_singleton(SiteSettings)
         site_settings.site_name = "FASTPRAVA.UZ"
         site_settings.description_uz = "O'zbekistonda professional online haydovchilik imtihonlariga tayyorlovchi zamonaviy LMS platformasi"
         site_settings.description_ru = "Современная LMS платформа для профессиональной подготовки к экзаменам по вождению в Узбекистане"
@@ -95,7 +96,7 @@ class Command(BaseCommand):
         site_settings.save()
 
         # 2. AI Settings
-        ai_settings, _ = AISettings.objects.get_or_create(id=1)
+        ai_settings = get_singleton(AISettings)
         ai_settings.is_enabled = True
         ai_settings.model_name = "gemini-3.8-flash"
         ai_settings.save()

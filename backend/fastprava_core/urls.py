@@ -1,5 +1,5 @@
 from django.contrib import admin
-from django.urls import path, include, re_path
+from django.urls import path, include, re_path, register_converter
 from django.conf import settings
 from django.conf.urls.static import static
 import json
@@ -8,10 +8,13 @@ from django.http import FileResponse, HttpResponse, JsonResponse
 from django.views.static import serve as static_serve
 from apps.accounts.panel_views import panel_login, panel_logout, admin_panel, superadmin_panel
 from apps.settings_monitoring.models import SiteSettings
+from fastprava_core.mongo import ObjectIdConverter
+
+register_converter(ObjectIdConverter, 'oid')
 
 
 def android_apk_enabled():
-    site_settings = SiteSettings.objects.filter(pk=1).only('translations_json').first()
+    site_settings = SiteSettings.objects.order_by('pk').only('translations_json').first()
     translations = site_settings.translations_json if site_settings and isinstance(site_settings.translations_json, dict) else {}
     return bool(translations.get('android_apk_enabled', True))
 
@@ -20,10 +23,9 @@ def health_check(request):
     """Liveness/readiness probe used by Docker and hosting panels."""
     db_status = 'ok'
     try:
-        from django.db import connection
+        from fastprava_core.mongo import ping_database
 
-        with connection.cursor() as cursor:
-            cursor.execute('SELECT 1 FROM django_migrations LIMIT 1')
+        ping_database()
     except Exception:
         db_status = 'error'
 

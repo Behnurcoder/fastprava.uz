@@ -4,6 +4,7 @@ from django.db import transaction
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from .models import Question, AnswerOption, TestCategory, Test
 from apps.accounts.models import DrivingCategory
+from fastprava_core.mongo import is_object_id
 
 def generate_test_questions_template():
     """Generates a styled XLSX template for questions import"""
@@ -168,12 +169,12 @@ def parse_and_validate_tests_excel(file_obj, user, dry_run=True):
         category_id_raw = value_at(category_idx, '')
         category_id = None
         if str(category_id_raw).strip():
-            try:
-                category_id = int(float(category_id_raw))
-                if not TestCategory.objects.filter(id=category_id).exists():
-                    row_errors.append(f"category_id topilmadi: {category_id}.")
-            except (TypeError, ValueError):
-                row_errors.append("category_id son bo'lishi kerak.")
+            category_id = str(category_id_raw).strip()
+            if not is_object_id(category_id):
+                row_errors.append("category_id noto'g'ri (24 belgili ID bo'lishi kerak).")
+                category_id = None
+            elif not TestCategory.objects.filter(id=category_id).exists():
+                row_errors.append(f"category_id topilmadi: {category_id}.")
 
         if not title:
             row_errors.append("title_uz bo'sh bo'lmasligi kerak.")
@@ -269,7 +270,7 @@ def parse_and_validate_questions_excel(file_obj, test_id=None, dry_run=True):
 
     test_instance = None
     if test_id:
-        test_instance = Test.objects.filter(id=test_id).first()
+        test_instance = Test.objects.filter(id=test_id).first() if is_object_id(test_id) else None
 
     for row_num, row in enumerate(rows[1:], start=2):
         if not any(row):

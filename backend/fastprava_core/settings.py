@@ -2,7 +2,6 @@ import os
 import secrets
 from pathlib import Path
 from datetime import timedelta
-import dj_database_url
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -101,9 +100,9 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 INSTALLED_APPS = [
-    'django.contrib.admin',
-    'django.contrib.auth',
-    'django.contrib.contenttypes',
+    'fastprava_core.apps.MongoAdminConfig',
+    'fastprava_core.apps.MongoAuthConfig',
+    'fastprava_core.apps.MongoContentTypesConfig',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
@@ -115,6 +114,7 @@ INSTALLED_APPS = [
     'django_filters',
 
     # Fastprava core apps
+    'fastprava_core.apps.CoreConfig',
     'apps.accounts',
     'apps.tests_quiz',
     'apps.materials',
@@ -161,78 +161,61 @@ TEMPLATES = [
 WSGI_APPLICATION = 'fastprava_core.wsgi.application'
 
 # ---------------------------------------------------------------------------
-# Database: PostgreSQL (local development and production)
+# Database: MongoDB Atlas (django-mongodb-backend)
 # ---------------------------------------------------------------------------
-# Set DATABASE_URL, e.g. postgresql://USER:PASSWORD@HOST:5432/DBNAME
-# or the separate DB_NAME / DB_USER / DB_PASSWORD / DB_HOST / DB_PORT values.
-# Local setup: scripts/local_postgres.ps1
-#
-# Temporary SQLite mode: DB_BACKEND=sqlite. The container entrypoint switches
-# to it by itself while the hosting panel's PostgreSQL is unreachable and the
-# site has never run on PostgreSQL (see docker-entrypoint.sh). The file lives
-# on the persistent volume: SQLITE_PATH, default /data/db.sqlite3.
-DB_CONN_MAX_AGE = int(os.getenv('DB_CONN_MAX_AGE', '60'))
-DATABASE_URL = os.getenv('DATABASE_URL', '').strip()
-DB_BACKEND = os.getenv('DB_BACKEND', '').strip().lower()
+# MONGODB_URI is the Atlas connection string, e.g.
+#   mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+# MONGODB_NAME is the database name (default: fastprava). A database name in
+# the URI path (...mongodb.net/fastprava?...) is used when MONGODB_NAME is empty.
+# DATABASE_URL is accepted too when it starts with mongodb:// or mongodb+srv://.
+from django.core.exceptions import ImproperlyConfigured  # noqa: E402
+from urllib.parse import urlsplit  # noqa: E402
+
+_database_url = os.getenv('DATABASE_URL', '').strip()
+MONGODB_URI = os.getenv('MONGODB_URI', '').strip() or (
+    _database_url if _database_url.startswith(('mongodb://', 'mongodb+srv://')) else ''
+)
+if not MONGODB_URI:
+    MONGODB_URI = 'mongodb://localhost:27017/'
 
 
-def default_sqlite_path():
-    configured = os.getenv('SQLITE_PATH', '').strip()
+def _mongodb_name():
+    configured = os.getenv('MONGODB_NAME', '').strip()
     if configured:
-        return Path(configured)
-    if Path('/data').is_dir():
-        return Path('/data/db.sqlite3')
-    return BASE_DIR / 'db.sqlite3'
+        return configured
+    # mongodb+srv://user:pass@host/DBNAME?options -> DBNAME
+    from_uri = urlsplit(MONGODB_URI).path.strip('/')
+    return from_uri or 'fastprava'
 
 
-if DB_BACKEND == 'sqlite':
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.sqlite3',
-            'NAME': default_sqlite_path(),
-            'OPTIONS': {'timeout': 20},
-        }
+DATABASES = {
+    'default': {
+        'ENGINE': 'django_mongodb_backend',
+        'HOST': MONGODB_URI,
+        'NAME': _mongodb_name(),
+        'OPTIONS': {
+            'serverSelectionTimeoutMS': int(os.getenv('MONGODB_TIMEOUT_MS', '10000')),
+            'appname': 'fastprava',
+        },
     }
-elif DATABASE_URL:
-    DATABASES = {
-        'default': dj_database_url.parse(
-            DATABASE_URL,
-            conn_max_age=DB_CONN_MAX_AGE,
-            conn_health_checks=True,
-        )
-    }
-else:
-    DATABASES = {
-        'default': {
-            'ENGINE': 'django.db.backends.postgresql',
-            'NAME': os.getenv('DB_NAME', 'fastprava_db'),
-            'USER': os.getenv('DB_USER', 'fastprava'),
-            'PASSWORD': os.getenv('DB_PASSWORD', ''),
-            'HOST': os.getenv('DB_HOST', 'localhost'),
-            'PORT': os.getenv('DB_PORT', '5432'),
-            'CONN_MAX_AGE': DB_CONN_MAX_AGE,
-            'CONN_HEALTH_CHECKS': True,
-        }
-    }
+}
 
-if DB_BACKEND != 'sqlite':
-    if DATABASES['default']['ENGINE'] != 'django.db.backends.postgresql':
-        from django.core.exceptions import ImproperlyConfigured
+# One-time import from the former PostgreSQL/SQLite database:
+#   LEGACY_DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME
+#   python manage.py import_legacy
+LEGACY_DATABASE_URL = os.getenv('LEGACY_DATABASE_URL', '').strip()
+if LEGACY_DATABASE_URL:
+    import dj_database_url  # noqa: E402
 
-        _scheme = DATABASE_URL.split('://', 1)[0] if DATABASE_URL else "(bo'sh)"
-        raise ImproperlyConfigured(
-            "DATABASE_URL PostgreSQL bo'lishi kerak, lekin sxemasi "
-            f"'{_scheme}' ({DATABASES['default']['ENGINE']}). Namuna: "
-            "postgresql://USER:PASSWORD@HOST:5432/DBNAME. SQLite uchun "
-            "DB_BACKEND=sqlite qo'ying. Terminalda o'rnatilgan DATABASE_URL .env "
-            "dagidan ustun turadi - PowerShell'da 'Remove-Item Env:DATABASE_URL'."
-        )
+    DATABASES['legacy'] = dj_database_url.parse(LEGACY_DATABASE_URL)
+    if DATABASES['legacy']['ENGINE'] == 'django_mongodb_backend':
+        raise ImproperlyConfigured('LEGACY_DATABASE_URL PostgreSQL yoki SQLite bo\'lishi kerak.')
 
-    _db_options = DATABASES['default'].setdefault('OPTIONS', {})
-    _db_options.setdefault('connect_timeout', int(os.getenv('DB_CONNECT_TIMEOUT', '10')))
-    _sslmode = os.getenv('DB_SSLMODE', '').strip()
-    if _sslmode:
-        _db_options['sslmode'] = _sslmode
+MIGRATION_MODULES = {
+    'admin': 'mongo_migrations.admin',
+    'auth': 'mongo_migrations.auth',
+    'contenttypes': 'mongo_migrations.contenttypes',
+}
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -244,6 +227,12 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 REST_FRAMEWORK = {
+    # ObjectId primary keys are rendered as strings.
+    'DEFAULT_RENDERER_CLASSES': (
+        'fastprava_core.mongo.MongoJSONRenderer',
+        'rest_framework.renderers.BrowsableAPIRenderer',
+    ),
+    'EXCEPTION_HANDLER': 'fastprava_core.mongo.exception_handler',
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
         'rest_framework.authentication.SessionAuthentication',
@@ -307,7 +296,7 @@ elif Path('/data').is_dir():
 else:
     MEDIA_ROOT = BASE_DIR.parent / 'media'
 
-DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+DEFAULT_AUTO_FIELD = 'django_mongodb_backend.fields.ObjectIdAutoField'
 
 # File Upload limits
 DATA_UPLOAD_MAX_MEMORY_SIZE = 104857600  # 100 MB

@@ -13,6 +13,7 @@ from apps.settings_monitoring.models import SiteNotification, SiteSettings
 from .api import TelegramAPI, TelegramError
 from .emoji import premium_label, premium_tag
 from .models import BotUser, TelegramSettings
+from fastprava_core.mongo import get_singleton
 
 MAINTENANCE_TEXT = {
     'uz': "Saytda texnik ishlar olib borilmoqda. Sayt vaqtincha ishlamaydi.",
@@ -30,7 +31,7 @@ SITE_URL = getattr(settings, 'SITE_PUBLIC_URL', 'https://fastprava-uz.itc-host.u
 
 
 def _save_site_settings(enabled: bool, actor: str) -> None:
-    site_settings, _ = SiteSettings.objects.get_or_create(pk=1)
+    site_settings = get_singleton(SiteSettings)
     translations = dict(site_settings.translations_json or {})
     maintenance = dict(translations.get('maintenance') or {})
     maintenance['enabled'] = bool(enabled)
@@ -129,7 +130,7 @@ def broadcast_maintenance(api: TelegramAPI, enabled: bool) -> dict:
 
 
 def maintenance_status() -> dict:
-    site_settings, _ = SiteSettings.objects.get_or_create(pk=1)
+    site_settings = get_singleton(SiteSettings)
     translations = site_settings.translations_json if isinstance(site_settings.translations_json, dict) else {}
     maintenance = translations.get('maintenance') if isinstance(translations.get('maintenance'), dict) else {}
     return {

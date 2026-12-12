@@ -8,6 +8,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from .models import SiteSettings, Announcement, SystemMonitoring
 from .serializers import SiteSettingsSerializer, AnnouncementSerializer, SystemMonitoringSerializer
 from apps.accounts.permissions import IsSuperAdmin, IsAdminOrSuperAdmin
+from fastprava_core.mongo import get_singleton, ping_database
 
 class SiteSettingsView(views.APIView):
     def get_permissions(self):
@@ -28,11 +29,11 @@ class SiteSettingsView(views.APIView):
         return [IsSuperAdmin()]
 
     def get(self, request):
-        settings_obj, _ = SiteSettings.objects.get_or_create(id=1)
+        settings_obj = get_singleton(SiteSettings)
         return Response(SiteSettingsSerializer(settings_obj).data)
 
     def put(self, request):
-        settings_obj, _ = SiteSettings.objects.get_or_create(id=1)
+        settings_obj = get_singleton(SiteSettings)
         # Filter out string logo/favicon if sent from client JSON
         data = request.data.copy() if hasattr(request.data, 'copy') else dict(request.data)
         if isinstance(data.get('logo'), str):
@@ -71,9 +72,7 @@ class RealSystemMonitoringView(views.APIView):
         # 1. Real Database latency check
         db_start = time.time()
         try:
-            with connection.cursor() as cursor:
-                cursor.execute("SELECT 1")
-                row = cursor.fetchone()
+            ping_database()
             db_status = "CONNECTED"
             db_ping_ms = round((time.time() - db_start) * 1000.0, 2)
         except Exception as e:

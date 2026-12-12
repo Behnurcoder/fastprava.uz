@@ -55,37 +55,38 @@ python -c "import secrets; print(secrets.token_urlsafe(64))"
 
 > Agar `SECRET_KEY` env o'rnatilmagan bo'lsa, ilova `backend/.secret_key` faylida barqaror kalit yaratib saqlaydi. Bu restartdan keyin tokenlar va sessiyalar buzilmasligi uchun kerak. Bu fayl GitHubga qo'shilmaydi.
 
-### Ma'lumotlar bazasi — faqat PostgreSQL
+### Ma'lumotlar bazasi — MongoDB Atlas
 
-Loyiha lokalda ham, deployda ham faqat PostgreSQL bilan ishlaydi (SQLite qo'llab-quvvatlanmaydi).
+Loyiha lokalda ham, deployda ham MongoDB Atlas bilan ishlaydi
+(`django-mongodb-backend`). Konteyner ichida baza xizmati yo'q.
 
-**Deploy (compose):** ildizdagi `docker-compose.yml` ichida PostgreSQL (`db`) xizmati bor —
-ilova va baza bitta tarmoqda, shuning uchun alohida sozlash shart emas. Panelda faqat
-`POSTGRES_PASSWORD` ni bir marta qo'ying va o'zgartirmang. Tashqi/boshqariladigan
-PostgreSQL ishlatmoqchi bo'lsangiz, `DATABASE_URL` ni o'rnating (u konteynerdan
-ochiladigan manzil bo'lishi shart):
+1. Atlas'da klaster yarating, **Database Access** bo'limida foydalanuvchi qo'shing.
+2. **Network Access** bo'limida server IP manzilini (yoki `0.0.0.0/0`) ruxsat eting.
+3. **Connect → Drivers** dan connection string'ni oling va panel/`.env` ga yozing:
 
 ```env
-DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME
-# DB_SSLMODE=require
+MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+MONGODB_NAME=fastprava
 ```
 
-**Lokal (Windows):** `run_servers.bat` loyiha ichidagi PostgreSQL'ni (`.pgdata`, port 5433)
-o'zi ishga tushiradi. Birinchi marta u bazani yaratadi, `.env` ga lokal `DATABASE_URL`
-yozadi, migratsiya qiladi va demo ma'lumotlarni ko'chiradi. Tizimdagi PostgreSQL
-parolini bilish shart emas. Faqat bazani ishga tushirish:
+Konteyner ishga tushganda bazani kutadi, `migrate` bilan kolleksiya va indekslarni
+yaratadi. Lokal: `.env` ga `MONGODB_URI` yozing va `run_servers.bat` ni ishga tushiring.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\local_postgres.ps1
-```
+> Yozuvlar ID'si endi son emas, 24 belgili ObjectId (masalan `6750f0c2a1b2c3d4e5f60718`).
+> Excel importidagi `category_id` ustuniga ham shu ID yoziladi.
 
-**Eski SQLite ma'lumotlarini ko'chirish:** birinchi ishga tushishda konteyner eski SQLite
-volume'idagi (`/app/data/db.sqlite3`) ma'lumotlarni bo'sh PostgreSQL bazaga avtomatik
-ko'chiradi (`IMPORT_SQLITE=0` o'chiradi). Qo'lda:
+**Eski PostgreSQL ma'lumotlarini ko'chirish (bir marta):** Atlas bazasi bo'sh bo'lsa,
+`LEGACY_DATABASE_URL` qo'yilganda konteyner barcha ma'lumotni avtomatik ko'chiradi
+(`IMPORT_LEGACY=0` o'chiradi). Qo'lda:
 
 ```bash
-python manage.py import_sqlite /yol/db.sqlite3
+LEGACY_DATABASE_URL=postgresql://USER:PASSWORD@HOST:5432/DBNAME python manage.py import_legacy
+# yoki eski SQLite fayldan:
+python manage.py import_legacy --sqlite /yol/db.sqlite3
 ```
+
+Import faqat bo'sh bazaga qilinadi; ID'lar yangi ObjectId'larga almashtiriladi va
+barcha bog'lanishlar saqlanadi. Ko'chirib bo'lgach `LEGACY_DATABASE_URL` ni o'chiring.
 
 ---
 
@@ -244,7 +245,7 @@ Panel Docker image'ni o'zi qursa, quyidagi sozlamalar ishlatiladi:
 |---|---|
 | Build context | Repo ildizi (`.`) |
 | Dockerfile | `Dockerfile` (ildizda) yoki `deployment/Dockerfile.backend` |
-| Compose fayl | `docker-compose.yml` (ildizda: ilova + PostgreSQL) |
+| Compose fayl | `docker-compose.yml` (ildizda: ilova; baza — MongoDB Atlas) |
 | Port | `8000` |
 | Health check | `GET /health` → `200 {"status":"ok"}` |
 
@@ -253,10 +254,11 @@ Image ichida:
 - `frontend/dist` tayyor holda kiradi — Node/npm build kerak emas.
 - `collectstatic` build vaqtida bajariladi.
 - `docker-entrypoint.sh` konteyner ishga tushganda:
-  1. PostgreSQL tayyor bo'lishini kutadi (`DB_WAIT_SECONDS`, standart 90 s) va topilmasa
-     logda aniq sababini yozadi;
+  1. MongoDB Atlas tayyor bo'lishini kutadi (`DB_WAIT_SECONDS`, standart 90 s) va
+     ulana olmasa logda aniq sababini yozadi;
   2. `migrate`ni 5 martagacha qayta urinib qo'llaydi;
-  3. bir marta: eski SQLite volume'idagi ma'lumotlarni bo'sh PostgreSQL'ga ko'chiradi.
+  3. bir marta: `LEGACY_DATABASE_URL` bo'lsa, eski PostgreSQL ma'lumotlarini bo'sh
+     MongoDB'ga ko'chiradi.
 - `backend/static/management.css` kabi fayllar `.dockerignore` tomonidan kesilmaydi.
 
 Muhim env o'zgaruvchilar (panelda):
@@ -265,8 +267,9 @@ Muhim env o'zgaruvchilar (panelda):
 DEBUG=False
 SECRET_KEY=<uzun tasodifiy kalit>
 ALLOWED_HOSTS=*
-# compose ichidagi PostgreSQL paroli (bir marta qo'ying, keyin o'zgartirmang)
-POSTGRES_PASSWORD=<uzun tasodifiy parol>
+# MongoDB Atlas
+MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster0.xxxxx.mongodb.net/?retryWrites=true&w=majority
+MONGODB_NAME=fastprava
 ```
 
 > `DEBUG` endi kodda standart `False`. Lokal ishlash uchun `run_servers.bat` /
@@ -296,9 +299,9 @@ Docker bilan bog'liq xatolar:
 | `failed to compute cache key: requirements.txt not found` | build context noto'g'ri (masalan `deployment/`) | context = repo ildizi |
 | `failed to pull ... python:3.12-slim` | registry timeout | `--build-arg BASE_IMAGE=mirror.gcr.io/library/python:3.12-slim` yoki `python:3.12-slim` |
 | `required variable SECRET_KEY is missing` | `.env` fayl yo'q | ildiz `docker-compose.yml`ni ishlating yoki env qo'shing |
-| `could not translate host name "itc-db-..."` | Ilova konteyneri baza bilan bir Docker tarmog'ida emas (yoki baza hali ishga tushmagan) | Panelda bazaning **tashqi (public) host:port** qiymatini `DATABASE_URL` ga yozing yoki ilovani baza tarmog'iga ulang. Konteyner bazani `DB_WAIT_SECONDS` (90 s) kutadi va logda aniq sababni yozadi |
+| `MongoDB ... is not reachable` / `ServerSelectionTimeoutError` | Atlas Network Access server IP'ni bloklayapti yoki `MONGODB_URI` noto'g'ri | Atlas → Network Access'ga server IP (yoki `0.0.0.0/0`) qo'shing, login/parolni tekshiring. Parolda maxsus belgilar bo'lsa URL-encode qiling |
 | `ImproperlyConfigured: STATICFILES_DIRS` | `backend/static` image'ga tushmagan | `.dockerignore`da faqat `/static` (ildiz) chiqariladi |
-| Login 500: `no such table: accounts_user` | baza bo'sh / migratsiya qo'llanmagan | `docker-entrypoint.sh` + `wsgi.py` migratsiyani o'zi qo'llaydi — qayta deploy |
+| Login 500 | baza bo'sh / migratsiya qo'llanmagan | `docker-entrypoint.sh` + `wsgi.py` migratsiyani o'zi qo'llaydi — qayta deploy |
 | Panel "unhealthy" deydi | `/health` 404 yoki baza tayyor emas | `/health` `db` holatini ham qaytaradi (200/503) |
 
 ---

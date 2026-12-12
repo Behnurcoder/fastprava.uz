@@ -5,9 +5,10 @@ Write-Host "==========================================================" -Foregro
 Write-Host "  FASTPRAVA.UZ — LMS PLATFORMASI ISHGA TUSHIRILMOQDA...   " -ForegroundColor Yellow
 Write-Host "==========================================================" -ForegroundColor Cyan
 
-# 0. Start the project-local PostgreSQL (creates it on the first run)
-& "$ScriptDir\scripts\local_postgres.ps1"
-Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
+# 0. Database: MongoDB Atlas (MONGODB_URI in .env). Apply migrations first.
+Push-Location "$ScriptDir\backend"
+.\.venv\Scripts\python.exe manage.py migrate --noinput
+Pop-Location
 
 # 1. Start Backend in separate window
 Write-Host "[1/2] Django REST API server ishga tushirilmoqda (Port 8000)..." -ForegroundColor Green

@@ -1,8 +1,10 @@
-Django>=5.0,<6.0
+Django>=5.2,<6.0
 djangorestframework>=3.14.0
 djangorestframework-simplejwt>=5.3.0
 django-cors-headers>=4.3.0
 django-filter>=24.0
+django-mongodb-backend>=5.2.4,<6.0
+# Only for the one-time import from the old PostgreSQL database (import_legacy):
 dj-database-url>=2.1.0
 psycopg2-binary>=2.9.9
 openpyxl>=3.1.2

@@ -4,13 +4,16 @@ echo ==========================================================
 echo   FASTPRAVA.UZ - LMS PLATFORMASI ISHGA TUSHIRILMOQDA...
 echo ==========================================================
 
-rem Start the project-local PostgreSQL first (creates it on the first run)
-powershell -NoProfile -ExecutionPolicy Bypass -File "%SCRIPT_DIR%scripts\local_postgres.ps1"
+rem Database: MongoDB Atlas (MONGODB_URI in .env). Apply migrations first.
+pushd "%SCRIPT_DIR%backend"
+.venv\Scripts\python.exe manage.py migrate --noinput
 if errorlevel 1 (
-  echo PostgreSQL ishga tushmadi - yuqoridagi xabarni o'qing.
+  echo MongoDB Atlas'ga ulanib bo'lmadi - .env dagi MONGODB_URI ni tekshiring.
+  popd
   pause
   exit /b 1
 )
+popd
 
 start "FastPrava Backend (Django)" cmd /k "set DEBUG=True && cd /d %SCRIPT_DIR%backend && .venv\Scripts\python.exe manage.py runserver 0.0.0.0:8000"
 start "FastPrava Frontend (Vite React)" cmd /k "cd /d %SCRIPT_DIR%frontend && npm run dev -- --host"

@@ -6,6 +6,6 @@ router = DefaultRouter()
 router.register(r'tickets', SupportTicketViewSet, basename='support-tickets')
 
 urlpatterns = [
-    path('attachments/<str:kind>/<int:pk>/', SupportAttachmentView.as_view(), name='support-attachment'),
+    path('attachments/<str:kind>/<oid:pk>/', SupportAttachmentView.as_view(), name='support-attachment'),
     path('', include(router.urls)),
 ]

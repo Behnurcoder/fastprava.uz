@@ -36,6 +36,7 @@ from .maintenance import (
     maintenance_status,
 )
 from .models import BotMessage, BotUser, TelegramSettings
+from fastprava_core.mongo import first_singleton, is_object_id
 
 logger = logging.getLogger(__name__)
 
@@ -558,7 +559,7 @@ class BotEngine:
 
     # ---------------------------------------------------------------- menus
     def send_main_menu(self, user: BotUser, note: str = '') -> None:
-        settings_obj = SiteSettings.objects.filter(pk=1).first()
+        settings_obj = first_singleton(SiteSettings)
         channel_url = (
             self.settings_obj.channel_url
             or (getattr(settings_obj, 'telegram_link', '') if settings_obj else '')
@@ -806,7 +807,7 @@ class BotEngine:
         )
 
     def open_support_thread(self, admin: BotUser, chat_id: int, thread_id: str) -> None:
-        thread = BotUser.objects.filter(pk=thread_id).first()
+        thread = BotUser.objects.filter(pk=thread_id).first() if is_object_id(thread_id) else None
         if not thread:
             self.send(chat_id, 'Murojaat topilmadi.')
             return
@@ -829,7 +830,7 @@ class BotEngine:
         )
 
     def begin_reply(self, admin: BotUser, chat_id: int, thread_id: str) -> None:
-        thread = BotUser.objects.filter(pk=thread_id).first()
+        thread = BotUser.objects.filter(pk=thread_id).first() if is_object_id(thread_id) else None
         if not thread:
             self.send(chat_id, 'Foydalanuvchi topilmadi.')
             return
@@ -843,7 +844,7 @@ class BotEngine:
 
     def handle_reply(self, admin: BotUser, message: dict) -> None:
         thread_id = admin.state.split(':', 1)[1]
-        thread = BotUser.objects.filter(pk=thread_id).first()
+        thread = BotUser.objects.filter(pk=thread_id).first() if is_object_id(thread_id) else None
         self.reset_state(admin)
         if not thread:
             self.send(admin.telegram_id, 'Foydalanuvchi topilmadi.')
@@ -1023,7 +1024,7 @@ class BotEngine:
             pass
 
     def remove_bot_admin(self, user: BotUser, chat_id: int, admin_id: str) -> None:
-        target = BotUser.objects.filter(pk=admin_id).first()
+        target = BotUser.objects.filter(pk=admin_id).first() if is_object_id(admin_id) else None
         if not target or target.is_superadmin:
             self.send(chat_id, '⚠️ Superadminni olib tashlab bo‘lmaydi.')
             return
@@ -1098,7 +1099,7 @@ class BotEngine:
         )
 
     def demote_site_admin(self, user: BotUser, chat_id: int, site_user_id: str) -> None:
-        target = User.objects.filter(pk=site_user_id).first()
+        target = User.objects.filter(pk=site_user_id).first() if is_object_id(site_user_id) else None
         if not target or target.role != UserRole.ADMIN:
             self.send(chat_id, '⚠️ Bu foydalanuvchini adminlikdan olib bo‘lmaydi.')
             return

@@ -15,6 +15,7 @@ from .models import AISettings, AIConversation, AIMessage, KnowledgeNote, Knowle
 from .serializers import AISettingsSerializer, AIConversationSerializer, AIMessageSerializer, KnowledgeNoteSerializer
 from apps.accounts.permissions import IsSuperAdmin
 from apps.subscriptions.models import UserSubscription, PlanCode
+from fastprava_core.mongo import get_singleton
 
 logger = logging.getLogger(__name__)
 
@@ -292,7 +293,7 @@ class AISettingsView(views.APIView):
         return [IsSuperAdmin()]
 
     def get(self, request):
-        settings_obj, _ = AISettings.objects.get_or_create(id=1)
+        settings_obj = get_singleton(AISettings)
         return Response({
             'is_enabled': settings_obj.is_enabled,
             'model_name': settings_obj.model_name,
@@ -307,7 +308,7 @@ class AISettingsView(views.APIView):
         })
 
     def put(self, request):
-        settings_obj, _ = AISettings.objects.get_or_create(id=1)
+        settings_obj = get_singleton(AISettings)
         data = request.data
         if 'is_enabled' in data: settings_obj.is_enabled = data['is_enabled']
         if 'api_key' in data and data['api_key']:
@@ -375,7 +376,7 @@ class AIConversationViewSet(viewsets.ModelViewSet):
 
     def initial(self, request, *args, **kwargs):
         super().initial(request, *args, **kwargs)
-        settings_obj, _ = AISettings.objects.get_or_create(id=1)
+        settings_obj = get_singleton(AISettings)
         if not settings_obj.is_enabled:
             raise NotFound('AI xizmati hozircha mavjud emas.')
 
@@ -392,7 +393,7 @@ class AIConversationViewSet(viewsets.ModelViewSet):
         if not user_text:
             return Response({'error': 'Xabar kiritilishi shart.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        ai_settings, _ = AISettings.objects.get_or_create(id=1)
+        ai_settings = get_singleton(AISettings)
         if not ai_settings.is_enabled:
             return Response({'error': 'AI xizmati hozirda administrator tomonidan vaqtincha to‘xtatilgan.'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 

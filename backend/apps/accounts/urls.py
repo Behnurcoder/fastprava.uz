@@ -26,7 +26,7 @@ urlpatterns = [
     path('dashboard/superadmin-stats/', SuperAdminDashboardStatsView.as_view(), name='superadmin_dashboard_stats'),
     
     # User actions by Admin
-    path('users/<int:pk>/<str:action>/', AdminActionsView.as_view(), name='user_admin_actions'),
+    path('users/<oid:pk>/<str:action>/', AdminActionsView.as_view(), name='user_admin_actions'),
     
     # Audit log
     path('audit-logs/', AuditLogListView.as_view(), name='audit_logs'),

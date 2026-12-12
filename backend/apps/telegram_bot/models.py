@@ -34,8 +34,9 @@ class TelegramSettings(models.Model):
 
     @classmethod
     def load(cls):
-        obj, _ = cls.objects.get_or_create(pk=1)
-        return obj
+        from fastprava_core.mongo import get_singleton
+
+        return get_singleton(cls)
 
     def __str__(self):
         return 'Telegram bot sozlamalari'
