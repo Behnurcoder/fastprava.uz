@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
@@ -10,9 +10,7 @@ import {
   Download, Smartphone, WifiOff, User
 } from 'lucide-react';
 import { PhoneHero } from '../components/PhoneHero';
-import { RotatingVehicle } from '../components/RotatingVehicle';
-// Heavy three.js code is loaded only on the home page, in its own chunk.
-const Vehicle3D = lazy(() => import('../components/Vehicle3D').then((m) => ({ default: m.Vehicle3D })));
+import { VehiclePhoto } from '../components/VehiclePhoto';
 
 export const HomePage: React.FC = () => {
   const { user } = useAuth();
@@ -83,7 +81,6 @@ export const HomePage: React.FC = () => {
       title: tx('Motosikllar', 'Мотоциклы', 'Motorcycles'),
       age: tx('16+', '16+', '16+'),
       desc: tx('Mototsikl va motorollerlar uchun.', 'Для мотоциклов и мотороллеров.', 'For motorcycles and scooters.'),
-      model: 'procedural',
       image: '/assets/categories/a.png',
       visual: '🏍️'
     },
@@ -92,7 +89,6 @@ export const HomePage: React.FC = () => {
       title: tx('Yengil avtomobillar', 'Легковые автомобили', 'Passenger cars'),
       age: tx('18+', '18+', '18+'),
       desc: tx('Yengil avtomobillar uchun.', 'Для легковых автомобилей.', 'For passenger cars.'),
-      model: '/assets/models/car.glb',
       image: '/assets/categories/b.png',
       visual: '🚗'
     },
@@ -101,7 +97,6 @@ export const HomePage: React.FC = () => {
       title: tx('Yuk avtomobillari', 'Грузовые автомобили', 'Trucks'),
       age: tx('18+', '18+', '18+'),
       desc: tx('Yuk tashish avtomobillari uchun.', 'Для грузовых автомобилей.', 'For trucks.'),
-      model: '/assets/models/truck.glb',
       image: '/assets/categories/c.png',
       visual: '🚚'
     },
@@ -110,7 +105,6 @@ export const HomePage: React.FC = () => {
       title: tx('Avtobuslar', 'Автобусы', 'Buses'),
       age: tx('21+', '21+', '21+'),
       desc: tx('Avtobuslar uchun.', 'Для автобусов.', 'For buses.'),
-      model: '/assets/models/bus.glb',
       image: '/assets/categories/d.png',
       visual: '🚌'
     },
@@ -119,7 +113,6 @@ export const HomePage: React.FC = () => {
       title: tx('Tirkamali transport', 'Транспорт с прицепом', 'Vehicles with trailers'),
       age: tx('19+', '19+', '19+'),
       desc: tx('Tirkamali yuk transporti uchun.', 'Для грузового транспорта с прицепом.', 'For trucks with trailers.'),
-      model: '/assets/models/truck.glb',
       image: '/assets/categories/be-ce.png',
       visual: '🚛'
     },
@@ -128,7 +121,6 @@ export const HomePage: React.FC = () => {
       title: tx('Avtobuslar (tirkamali)', 'Автобусы (с прицепом)', 'Buses with trailers'),
       age: tx('21+', '21+', '21+'),
       desc: tx('Tirkamali avtobuslar uchun.', 'Для автобусов с прицепом.', 'For buses with trailers.'),
-      model: '/assets/models/bus.glb',
       image: '/assets/categories/de.png',
       visual: '🚍'
     }
@@ -498,25 +490,22 @@ export const HomePage: React.FC = () => {
             {licenseCategories.map((item, idx) => (
               <div
                 key={idx}
-                className="rounded-2xl border border-white/80 bg-white/90 dark:border-white/10 dark:bg-slate-900/80 p-5 shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
+                className="group rounded-2xl border border-white/80 bg-white/90 dark:border-white/10 dark:bg-slate-900/80 p-4 shadow-md transition hover:-translate-y-0.5 hover:shadow-lg"
               >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex min-w-0 items-start gap-3">
-                    <span className="flex h-14 w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-[#101D35] px-1 text-sm font-black italic text-white shadow">
-                      {item.code}
-                    </span>
-                    <div className="min-w-0 pt-0.5">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                        {tx('Toifasi', 'Категория', 'Category')}
-                      </p>
-                      <h3 className="text-base font-extrabold leading-tight text-slate-900 underline decoration-amber-400 decoration-2 underline-offset-4 dark:text-white">
-                        {item.title}
-                      </h3>
-                    </div>
+                <VehiclePhoto src={item.image} alt={item.title} fallback={item.visual} />
+
+                <div className="mt-4 flex min-w-0 items-start gap-3">
+                  <span className="flex h-12 w-14 shrink-0 items-center justify-center whitespace-nowrap rounded-2xl bg-[#101D35] px-1 text-sm font-black italic text-white shadow">
+                    {item.code}
+                  </span>
+                  <div className="min-w-0 pt-0.5">
+                    <p className="text-[10px] font-extrabold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                      {tx('Toifasi', 'Категория', 'Category')}
+                    </p>
+                    <h3 className="text-base font-extrabold leading-tight text-slate-900 underline decoration-amber-400 decoration-2 underline-offset-4 dark:text-white">
+                      {item.title}
+                    </h3>
                   </div>
-                  <Suspense fallback={<RotatingVehicle src={item.image} alt={item.title} fallback={item.visual} />}>
-                    <Vehicle3D model={item.model} src={item.image} alt={item.title} fallback={item.visual} />
-                  </Suspense>
                 </div>
 
                 <div className="mt-4 flex items-center gap-1.5 text-[11px] font-bold text-slate-600 dark:text-slate-300">
