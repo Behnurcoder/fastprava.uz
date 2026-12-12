@@ -3,6 +3,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password
 from .models import User, UserProfile, AdminPermission, AuditLog, UserRole, DrivingCategory
 from apps.subscriptions.models import UserSubscription, PlanCode
+from .phone_utils import normalize_uzbek_phone
 
 class UserProfileSerializer(serializers.ModelSerializer):
     class Meta:
@@ -63,9 +64,17 @@ class RegisterSerializer(serializers.ModelSerializer):
             'preferred_language', 'avatar'
         ]
 
+    def validate_phone_number(self, value):
+        try:
+            return normalize_uzbek_phone(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+
     def validate(self, attrs):
         if attrs['password'] != attrs['password_confirm']:
             raise serializers.ValidationError({"password": "Kiritilgan parollar bir-biriga mos kelmadi."})
+        if not attrs.get('phone_number'):
+            raise serializers.ValidationError({"phone_number": "Telefon raqami kiritilishi shart."})
         return attrs
 
     def create(self, validated_data):
@@ -135,12 +144,26 @@ class LoginSerializer(serializers.Serializer):
         login_input = (attrs.get('login') or '').strip()
         password = attrs.get('password')
 
-        # Find user by username (case-insensitive), email or phone_number
+        # Find user by username (case-insensitive), email or phone_number.
+        # Phone numbers are stored as +998XXXXXXXXX, so also try the normalized
+        # value when a user logs in with 9 digits or a formatted number.
+        phone_candidates = [login_input]
+        try:
+            normalized_phone = normalize_uzbek_phone(login_input)
+            if normalized_phone not in phone_candidates:
+                phone_candidates.append(normalized_phone)
+        except ValueError:
+            pass
+
         user = (
             User.objects.filter(username__iexact=login_input).first() or
-            User.objects.filter(email__iexact=login_input).first() or
-            User.objects.filter(phone_number=login_input).first()
+            User.objects.filter(email__iexact=login_input).first()
         )
+        if not user:
+            for phone in phone_candidates:
+                user = User.objects.filter(phone_number=phone).first()
+                if user:
+                    break
 
         if not user:
             raise serializers.ValidationError({"error": "Login, email yoki telefon raqami topilmadi."})

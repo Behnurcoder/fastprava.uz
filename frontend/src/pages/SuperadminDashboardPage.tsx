@@ -586,8 +586,11 @@ export const SuperadminDashboardPage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-400 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
                 <tr>
-                  <th className="py-3 px-4">Admin</th>
-                  <th className="py-3 px-4">Telefon / Email</th>
+                  <th className="py-3 px-4">Ism</th>
+                  <th className="py-3 px-4">Familiya</th>
+                  <th className="py-3 px-4">Login</th>
+                  <th className="py-3 px-4">Telefon</th>
+                  <th className="py-3 px-4">Email</th>
                   <th className="py-3 px-4">Ruxsatlar</th>
                   <th className="py-3 px-4">Holat</th>
                   <th className="py-3 px-4 text-right">Amallar</th>
@@ -598,21 +601,18 @@ export const SuperadminDashboardPage: React.FC = () => {
                   const perms = adm.admin_permissions || {};
                   return (
                     <tr key={adm.id} className="hover:bg-slate-50 transition">
-                      <td className="py-3 px-4">
-                        <p className="font-bold text-slate-900">
-                          {adm.first_name} {adm.last_name}{' '}
-                          {adm.role === 'SUPERADMIN' && (
-                            <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700">
-                              <Crown className="h-2.5 w-2.5" /> Superadmin
-                            </span>
-                          )}
-                        </p>
-                        <p className="text-[11px] text-slate-400">@{adm.username}</p>
+                      <td className="py-3 px-4 font-bold text-slate-900">
+                        {adm.first_name || '—'}{' '}
+                        {adm.role === 'SUPERADMIN' && (
+                          <span className="ml-1 inline-flex items-center gap-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-extrabold text-amber-700">
+                            <Crown className="h-2.5 w-2.5" /> Superadmin
+                          </span>
+                        )}
                       </td>
-                      <td className="py-3 px-4 text-slate-600">
-                        <p>{adm.phone_number || "—"}</p>
-                        <p className="text-[11px] text-slate-400">{adm.email}</p>
-                      </td>
+                      <td className="py-3 px-4 text-slate-600">{adm.last_name || '—'}</td>
+                      <td className="py-3 px-4 text-slate-600">@{adm.username}</td>
+                      <td className="py-3 px-4 text-slate-600">{adm.phone_number || '—'}</td>
+                      <td className="py-3 px-4 text-slate-600">{adm.email || '—'}</td>
                       <td className="py-3 px-4">
                         <div className="flex flex-wrap gap-1 max-w-xs text-[10px]">
                           {adminPermissionOptions.filter((opt) => Boolean(perms[opt.key])).length > 0 ? (
@@ -700,7 +700,7 @@ export const SuperadminDashboardPage: React.FC = () => {
             <div className="relative w-full sm:w-64">
               <input
                 type="text"
-                placeholder="Ism, login, telefon..."
+                placeholder={tx('Ism, familiya, login, telefon, email...', 'Имя, фамилия, логин, телефон, email...', 'Name, surname, username, phone, email...')}
                 value={userSearch}
                 onChange={(e) => setUserSearch(e.target.value)}
                 className="w-full pl-9 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
@@ -713,8 +713,11 @@ export const SuperadminDashboardPage: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-400 uppercase font-bold text-[10px] tracking-wider border-b border-slate-200">
                 <tr>
-                  <th className="py-3 px-4">Foydalanuvchi</th>
+                  <th className="py-3 px-4">Ism</th>
+                  <th className="py-3 px-4">Familiya</th>
+                  <th className="py-3 px-4">Login</th>
                   <th className="py-3 px-4">Telefon</th>
+                  <th className="py-3 px-4">Email</th>
                   <th className="py-3 px-4">Toifa</th>
                   <th className="py-3 px-4">Tarif</th>
                   <th className="py-3 px-4">Holat</th>
@@ -723,15 +726,18 @@ export const SuperadminDashboardPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {usersList
-                  .filter(u => u.username.toLowerCase().includes(userSearch.toLowerCase()) ||
-                               u.first_name.toLowerCase().includes(userSearch.toLowerCase()))
+                  .filter(u => [u.username, u.first_name, u.last_name, u.phone_number, u.email]
+                    .some(value => (value || '').toLowerCase().includes(userSearch.toLowerCase())))
                   .map((u) => (
                     <tr key={u.id} className="hover:bg-slate-50 transition">
-                      <td className="py-3 px-4">
-                        <p className="font-bold text-slate-900">{u.first_name} {u.last_name}</p>
-                        <p className="text-[11px] text-slate-400">@{u.username} • {u.role}</p>
+                      <td className="py-3 px-4 font-bold text-slate-900">{u.first_name || '—'}</td>
+                      <td className="py-3 px-4 text-slate-600">{u.last_name || '—'}</td>
+                      <td className="py-3 px-4 text-slate-600">
+                        @{u.username}
+                        <p className="text-[11px] text-slate-400">{u.role}</p>
                       </td>
-                      <td className="py-3 px-4 text-slate-600">{u.phone_number || "—"}</td>
+                      <td className="py-3 px-4 text-slate-600">{u.phone_number || '—'}</td>
+                      <td className="py-3 px-4 text-slate-600">{u.email || '—'}</td>
                       <td className="py-3 px-4">{u.profile?.driving_category || "B"}</td>
                       <td className="py-3 px-4 font-bold text-amber-700">{u.current_tariff?.code || "FREE"}</td>
                       <td className="py-3 px-4">
