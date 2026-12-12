@@ -27,6 +27,8 @@ from .excel_service import (
     parse_and_validate_questions_excel,
     parse_and_validate_tests_excel,
 )
+from bson import ObjectId
+from fastprava_core.mongo import today_bounds
 
 def with_attempt_answers(queryset):
     """Load attempts with their answers, questions and options in 4 queries."""
@@ -181,7 +183,8 @@ class ExamSessionView(views.APIView):
 
             # Daily test limit check
             today = timezone.now().date()
-            today_attempts = TestAttempt.objects.filter(user=user, started_at__date=today).count()
+            day_start, day_end = today_bounds()
+            today_attempts = TestAttempt.objects.filter(user=user, started_at__gte=day_start, started_at__lt=day_end).count()
             daily_limit = active_sub.plan.daily_test_limit if active_sub and active_sub.is_valid() else 3
             if today_attempts >= daily_limit:
                 return Response({
@@ -503,7 +506,7 @@ class UserMistakesView(views.APIView):
 
         results = []
         for q_data in serialized:
-            meta = seen[q_data['id']]
+            meta = seen[ObjectId(q_data['id'])]
             q_data['mistake_count'] = meta['mistake_count']
             q_data['last_selected_option_id'] = meta['last_selected_option_id']
             q_data['last_answered_at'] = meta['last_answered_at']

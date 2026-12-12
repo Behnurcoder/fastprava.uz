@@ -55,6 +55,21 @@ def first_singleton(model):
     return model.objects.order_by('pk').first()
 
 
+def today_bounds():
+    """(start, end) of today in the project time zone, as aware datetimes.
+
+    MongoDB cannot apply ``__date`` lookups in a non-UTC time zone, so "today"
+    filters use ``field__gte=start, field__lt=end`` instead.
+    """
+    from datetime import datetime, time, timedelta
+
+    from django.utils import timezone
+
+    local_today = timezone.localdate()
+    start = timezone.make_aware(datetime.combine(local_today, time.min))
+    return start, start + timedelta(days=1)
+
+
 def ping_database():
     """Round-trip to MongoDB; raises on failure."""
     connection.ensure_connection()

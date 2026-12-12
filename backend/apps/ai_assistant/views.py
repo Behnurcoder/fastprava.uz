@@ -15,7 +15,7 @@ from .models import AISettings, AIConversation, AIMessage, KnowledgeNote, Knowle
 from .serializers import AISettingsSerializer, AIConversationSerializer, AIMessageSerializer, KnowledgeNoteSerializer
 from apps.accounts.permissions import IsSuperAdmin
 from apps.subscriptions.models import UserSubscription, PlanCode
-from fastprava_core.mongo import get_singleton
+from fastprava_core.mongo import get_singleton, today_bounds
 
 logger = logging.getLogger(__name__)
 
@@ -409,11 +409,12 @@ class AIConversationViewSet(viewsets.ModelViewSet):
         else:
             daily_max = ai_settings.comfort_plus_daily_limit
 
-        today = timezone.now().date()
+        day_start, day_end = today_bounds()
         today_messages_count = AIMessage.objects.filter(
             conversation__user=user,
             sender='USER',
-            created_at__date=today
+            created_at__gte=day_start,
+            created_at__lt=day_end,
         ).count()
 
         if today_messages_count >= daily_max:

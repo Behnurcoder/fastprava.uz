@@ -18,6 +18,7 @@ from apps.materials.models import Lesson, PracticalVideo, RoadSign, LessonProgre
 from apps.attendance.models import Attendance
 from apps.settings_monitoring.utils import get_client_ip
 from apps.subscriptions.models import UserSubscription, SubscriptionPlan, PlanCode
+from fastprava_core.mongo import today_bounds
 
 class RegisterView(generics.CreateAPIView):
     serializer_class = RegisterSerializer
@@ -564,9 +565,10 @@ class AdminDashboardStatsView(views.APIView):
 
     def get(self, request):
         today = timezone.now().date()
+        day_start, day_end = today_bounds()
         total_users = User.objects.filter(role=UserRole.USER).count()
         active_users = Attendance.objects.filter(session_date=today).values('user').distinct().count()
-        today_registered = User.objects.filter(role=UserRole.USER, created_at__date=today).count()
+        today_registered = User.objects.filter(role=UserRole.USER, created_at__gte=day_start, created_at__lt=day_end).count()
         
         tests_taken_count = TestAttempt.objects.count()
         avg_score = TestAttempt.objects.aggregate(Avg('score_percentage'))['score_percentage__avg'] or 0.0

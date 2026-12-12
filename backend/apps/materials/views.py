@@ -120,7 +120,10 @@ class RoadSignViewSet(viewsets.ModelViewSet):
             qs = qs.filter(name_uz__icontains=search) | qs.filter(sign_number__icontains=search)
         # The model's default ordering is plain string ordering, which puts
         # 1.10 before 1.2. Sort by numeric parts so the catalogue goes
-        # 1.1, 1.2, 1.3, ... 1.10, 1.11 and so on.
+        # 1.1, 1.2, 1.3, ... 1.10, 1.11 and so on. Only for the list: detail,
+        # update and delete need a real QuerySet to look the sign up.
+        if self.action != 'list':
+            return qs
         return sorted(qs, key=lambda sign: (_natural_key(sign.sign_number), sign.id))
 
 class PracticalVideoViewSet(viewsets.ModelViewSet):
