@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import apiClient, { API_BASE_URL } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { Search, Shield, X } from 'lucide-react';
@@ -11,6 +11,7 @@ export const RoadSignsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [activeSign, setActiveSign] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
+  const signsCountRef = useRef(0);
 
   const categories = [
     { code: 'ALL', name: t.all_categories },
@@ -33,7 +34,17 @@ export const RoadSignsPage: React.FC = () => {
     setLoading(true);
     // Cache-busting param: CDN/browser must not serve an old catalogue.
     apiClient.get(`${SIGN_API_BASE}/materials/road-signs/?t=${Date.now()}`)
-      .then(res => setSigns(res.data.results || res.data || []))
+      .then(res => {
+        const list = res.data.results || res.data || [];
+        // If new signs arrived, clear any stale category/search filter so the
+        // new ones can never be hidden by an old filter.
+        if (list.length > signsCountRef.current) {
+          setSelectedCategory('ALL');
+          setSearch('');
+        }
+        signsCountRef.current = list.length;
+        setSigns(list);
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   };
