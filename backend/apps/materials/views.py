@@ -1,5 +1,3 @@
-import re
-
 from rest_framework import viewsets, status, views
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
@@ -11,16 +9,6 @@ from .serializers import LessonSerializer, RoadSignSerializer, PracticalVideoSer
 from apps.accounts.permissions import IsAdminOrSuperAdmin, HasGranularPermission
 from apps.attendance.models import Attendance
 from .excel_service import parse_and_validate_practical_videos_excel
-
-
-def _natural_key(value: str):
-    """Sort '1.2' before '1.10' (plain string sorting puts 1.10 first)."""
-    parts = re.split(r'(\d+)', str(value or ''))
-    return tuple(
-        (0, int(part)) if part.isdigit() else (1, part.lower())
-        for part in parts
-        if part
-    )
 
 
 class RoadSignPagination(PageNumberPagination):
@@ -118,13 +106,10 @@ class RoadSignViewSet(viewsets.ModelViewSet):
             qs = qs.filter(category=category)
         if search:
             qs = qs.filter(name_uz__icontains=search) | qs.filter(sign_number__icontains=search)
-        # The model's default ordering is plain string ordering, which puts
-        # 1.10 before 1.2. Sort by numeric parts so the catalogue goes
-        # 1.1, 1.2, 1.3, ... 1.10, 1.11 and so on. Only for the list: detail,
-        # update and delete need a real QuerySet to look the sign up.
-        if self.action != 'list':
-            return qs
-        return sorted(qs, key=lambda sign: (_natural_key(sign.sign_number), sign.id))
+        # Always return a real QuerySet: DRF filter backends access
+        # ``queryset.model`` and raise a 500 when a plain list is returned.
+        # Natural number ordering (1.2 before 1.10) is applied in the frontend.
+        return qs.order_by('sign_number', 'id')
 
 class PracticalVideoViewSet(viewsets.ModelViewSet):
     serializer_class = PracticalVideoSerializer
