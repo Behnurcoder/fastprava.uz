@@ -1,10 +1,88 @@
 import io
+import uuid
 import openpyxl
+import requests
+from django.core.files.base import ContentFile
 from django.db import transaction
+from openpyxl.comments import Comment
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
+from PIL import Image as PILImage
 from .models import Question, AnswerOption, TestCategory, Test
 from apps.accounts.models import DrivingCategory
 from fastprava_core.mongo import is_object_id
+
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+
+
+def _image_bytes_info(data):
+    """Return (bytes, extension) when *data* is a supported image, else (None, None)."""
+    if not data or len(data) > MAX_IMAGE_BYTES:
+        return None, None
+    try:
+        with PILImage.open(io.BytesIO(data)) as image:
+            image.verify()
+            ext = (image.format or 'PNG').lower()
+            if ext == 'jpg':
+                ext = 'jpeg'
+            if ext not in ('png', 'jpeg', 'gif', 'webp', 'bmp'):
+                return None, None
+        return data, ext
+    except Exception:
+        return None, None
+
+
+def _embedded_images_by_row(worksheet, image_column_index):
+    """Map Excel row numbers to images anchored in the ``image`` column."""
+    result = {}
+    for image in getattr(worksheet, '_images', []):
+        anchor = getattr(image, 'anchor', None)
+        origin = getattr(anchor, '_from', None)
+        if origin is None:
+            continue
+        # openpyxl uses 0-based col and row indexes for the anchor.
+        if image_column_index is not None and origin.col != image_column_index:
+            continue
+        try:
+            result[origin.row + 1] = image
+        except Exception:
+            continue
+    return result
+
+
+def _resolve_question_image(embedded, cell_value):
+    """Get image bytes from an embedded Excel image or an https:// URL."""
+    if embedded is not None:
+        try:
+            return _image_bytes_info(embedded._data())
+        except Exception:
+            return None, None
+
+    url = str(cell_value or '').strip()
+    if url.startswith(('http://', 'https://')):
+        try:
+            response = requests.get(
+                url, timeout=10,
+                headers={'User-Agent': 'FastPrava Excel Import'},
+                stream=True,
+            )
+            content_type = response.headers.get('Content-Type', '').lower()
+            if not response.ok or not content_type.startswith('image/'):
+                return None, None
+            return _image_bytes_info(response.content[:MAX_IMAGE_BYTES + 1])
+        except Exception:
+            return None, None
+    return None, None
+
+
+def _preview_items(items):
+    """Strip binary image data before sending the preview as JSON."""
+    result = []
+    for item in items:
+        copy = {k: v for k, v in item.items() if k not in ('image_data', 'image_ext')}
+        copy['has_image'] = bool(item.get('image_data'))
+        result.append(copy)
+    return result
+
 
 def generate_test_questions_template():
     """Generates a styled XLSX template for questions import"""
@@ -32,6 +110,14 @@ def generate_test_questions_template():
         cell.fill = header_fill
         cell.font = header_font
         cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    ws.cell(row=1, column=9).comment = Comment(
+        "Rasm qo'yish usullari:\n"
+        "1) Excel ichida shu ustunga rasm joylang (Insert → Image).\n"
+        "2) Yoki shu ustunga rasmning https:// havolasini yozing.\n"
+        "Rasm bo'lmasa savol rasmsiz saqlanadi.",
+        "FastPrava",
+    )
 
     sample_rows = [
         [
@@ -258,6 +344,8 @@ def parse_and_validate_questions_excel(file_obj, test_id=None, dry_run=True):
     exp_idx = headers.index("explanation") if "explanation" in headers else None
     cat_idx = headers.index("category") if "category" in headers else None
     time_idx = headers.index("time_limit") if "time_limit" in headers else None
+    img_idx = headers.index("image") if "image" in headers else None
+    embedded_images = _embedded_images_by_row(ws, img_idx)
 
     errors = []
     valid_items = []
@@ -291,6 +379,11 @@ def parse_and_validate_questions_excel(file_obj, test_id=None, dry_run=True):
                 time_limit = int(float(str(row[time_idx])))
             except ValueError:
                 time_limit = 60
+
+        image_cell = row[img_idx] if img_idx is not None and img_idx < len(row) else None
+        image_data, image_ext = _resolve_question_image(
+            embedded_images.get(row_num), image_cell
+        )
 
         row_errors = []
         if not q_text:
@@ -328,7 +421,9 @@ def parse_and_validate_questions_excel(file_obj, test_id=None, dry_run=True):
                 'correct_answer': corr,
                 'explanation': explanation,
                 'category_name': cat_name or default_category.name_uz,
-                'time_limit': time_limit
+                'time_limit': time_limit,
+                'image_data': image_data,
+                'image_ext': image_ext,
             })
 
     if errors:
@@ -337,7 +432,7 @@ def parse_and_validate_questions_excel(file_obj, test_id=None, dry_run=True):
             'errors': errors,
             'valid_count': len(valid_items),
             'total_rows': len(rows) - 1,
-            'preview': valid_items[:5]
+            'preview': _preview_items(valid_items[:5])
         }
 
     if not dry_run:
@@ -359,6 +454,10 @@ def parse_and_validate_questions_excel(file_obj, test_id=None, dry_run=True):
                 driving_category=test_instance.driving_category if test_instance else DrivingCategory.B,
                 is_active=True,
             )
+
+            if item.get('image_data'):
+                filename = f"excel_{uuid.uuid4().hex}.{item['image_ext']}"
+                q_obj.image.save(filename, ContentFile(item['image_data']), save=True)
 
             options = [
                 ('A', item['option_a']),
@@ -387,6 +486,6 @@ def parse_and_validate_questions_excel(file_obj, test_id=None, dry_run=True):
         'success': True,
         'dry_run': True,
         'valid_count': len(valid_items),
-        'preview': valid_items[:10],
+        'preview': _preview_items(valid_items[:10]),
         'message': f"{len(valid_items)} ta savol tekshirildi va qabul qilishga tayyor."
     }
