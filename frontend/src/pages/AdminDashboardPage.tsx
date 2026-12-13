@@ -125,6 +125,7 @@ export const AdminDashboardPage: React.FC = () => {
     purpose_uz: '',
     description_uz: '',
     image_url: '',
+    is_active: true,
   });
   const [signImageFile, setSignImageFile] = useState<File | null>(null);
 
@@ -587,12 +588,21 @@ export const AdminDashboardPage: React.FC = () => {
         return;
       }
       await apiClient.post('/materials/road-signs/', payload, config);
+      setEditingSign(null);
       setShowCreateSignModal(false);
       setSignImageFile(null);
+      setSignForm({ sign_number: '', name_uz: '', category: 'WARNING', purpose_uz: '', description_uz: '', image_url: '', is_active: true });
       loadTabData('signs');
       toast(tx("Yo'l belgisi qo'shildi!", 'Дорожный знак добавлен!', 'Road sign added!'));
-    } catch {
-      toast(tx("Belgi qo'shishda xatolik.", 'Ошибка добавления знака.', 'Could not add the sign.'));
+    } catch (err: any) {
+      const data = err.response?.data;
+      let detail = data?.error || data?.detail;
+      if (!detail && data && typeof data === 'object') {
+        detail = Object.entries(data)
+          .map(([key, value]) => `${key}: ${Array.isArray(value) ? value[0] : value}`)
+          .join('; ');
+      }
+      toast(detail || tx("Belgi qo'shishda xatolik.", 'Ошибка добавления знака.', 'Could not add the sign.'));
     }
   };
 
@@ -607,6 +617,13 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
+  const openCreateSign = () => {
+    setEditingSign(null);
+    setSignImageFile(null);
+    setSignForm({ sign_number: '', name_uz: '', category: 'WARNING', purpose_uz: '', description_uz: '', image_url: '', is_active: true });
+    setShowCreateSignModal(true);
+  };
+
   const openSignEditor = (sign: any) => {
     setEditingSign(sign);
     setSignImageFile(null);
@@ -617,6 +634,7 @@ export const AdminDashboardPage: React.FC = () => {
       purpose_uz: sign.purpose_uz || '',
       description_uz: sign.description_uz || '',
       image_url: sign.image_url || '',
+      is_active: sign.is_active !== false,
     });
     setShowCreateSignModal(true);
   };
@@ -1259,7 +1277,7 @@ export const AdminDashboardPage: React.FC = () => {
             </div>
             <div className="flex gap-2">
               {can('can_manage_road_signs') && <button
-                onClick={() => setShowCreateSignModal(true)}
+                onClick={openCreateSign}
                 className="px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow flex items-center space-x-1.5 transition"
               >
                 <Plus className="w-4 h-4" />
@@ -1285,7 +1303,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <tr key={sign.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                     <td className="py-3 px-4">
                       <div className="w-10 h-10 bg-slate-50 rounded-lg p-1 flex items-center justify-center border border-slate-200">
-                        {sign.image_url ? <img loading="lazy" decoding="async" src={sign.image_url} alt="" className="max-h-full max-w-full object-contain" /> : <ShieldCheck className="w-6 h-6 text-slate-400" />}
+                        {(sign.image_url || sign.sign_image) ? <img loading="lazy" decoding="async" src={sign.image_url || sign.sign_image} alt="" className="max-h-full max-w-full object-contain" /> : <ShieldCheck className="w-6 h-6 text-slate-400" />}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">{sign.sign_number}</td>
@@ -2299,6 +2317,7 @@ export const AdminDashboardPage: React.FC = () => {
                     <option value="MANDATORY">Buyuruvchi</option>
                     <option value="INFORMATION">Axborot-ishora</option>
                     <option value="SERVICE">Servis</option>
+                    <option value="ADDITIONAL">Qo'shimcha (lavha)</option>
                   </select>
                 </div>
               </div>
@@ -2317,7 +2336,7 @@ export const AdminDashboardPage: React.FC = () => {
               <div>
                 <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Rasm Havolasi (URL) — ixtiyoriy</label>
                 <input
-                  type="url"
+                  type="text"
                   placeholder="https://upload.wikimedia.org/...svg.png"
                   value={signForm.image_url}
                   onChange={(e) => setSignForm({ ...signForm, image_url: e.target.value })}
@@ -2344,12 +2363,21 @@ export const AdminDashboardPage: React.FC = () => {
                 <label className="block font-semibold mb-1 text-slate-700 dark:text-slate-200">Belgining vazifasi</label>
                 <textarea
                   rows={2}
-                  required
                   value={signForm.purpose_uz}
                   onChange={(e) => setSignForm({ ...signForm, purpose_uz: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500"
                 />
               </div>
+
+              <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={signForm.is_active}
+                  onChange={(e) => setSignForm({ ...signForm, is_active: e.target.checked })}
+                  className="h-4 w-4 accent-emerald-600"
+                />
+                Faol (saytda ko‘rinadi)
+              </label>
 
               <div className="flex gap-2 pt-2">
                 <button type="submit" className="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow">
