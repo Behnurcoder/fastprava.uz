@@ -40,6 +40,10 @@ export const AdminDashboardPage: React.FC = () => {
     };
   };
 
+  // Media URLs can be returned as http:// by the proxy; force https so the
+  // browser does not block them as mixed content on the https site.
+  const httpsUrl = (url?: string | null) => url ? url.replace(/^http:\/\//i, 'https://') : '';
+
   const can = (permission: string) => user?.role === 'SUPERADMIN' || Boolean((user?.admin_permissions as any)?.[permission]);
   const [activeTab, setActiveTab] = useState<'overview' | 'users' | 'tests' | 'lessons' | 'signs' | 'practical' | 'attendance' | 'support'>('overview');
   const [stats, setStats] = useState<any>(null);
@@ -1303,7 +1307,7 @@ export const AdminDashboardPage: React.FC = () => {
                   <tr key={sign.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition">
                     <td className="py-3 px-4">
                       <div className="w-10 h-10 bg-slate-50 rounded-lg p-1 flex items-center justify-center border border-slate-200">
-                        {(sign.image_url || sign.sign_image) ? <img loading="lazy" decoding="async" src={sign.image_url || sign.sign_image} alt="" className="max-h-full max-w-full object-contain" /> : <ShieldCheck className="w-6 h-6 text-slate-400" />}
+                        {(sign.image_url || sign.sign_image) ? <img loading="lazy" decoding="async" src={httpsUrl(sign.image_url || sign.sign_image)} alt="" className="max-h-full max-w-full object-contain" /> : <ShieldCheck className="w-6 h-6 text-slate-400" />}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono font-bold text-slate-900 dark:text-white">{sign.sign_number}</td>
@@ -2352,7 +2356,7 @@ export const AdminDashboardPage: React.FC = () => {
                   />
                   {signImageFile && <p className="mt-1 text-[11px] text-emerald-600 font-semibold">{signImageFile.name}</p>}
                   {!signImageFile && editingSign?.sign_image && (
-                    <a href={editingSign.sign_image} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-emerald-600 font-semibold underline">
+                    <a href={httpsUrl(editingSign.sign_image)} target="_blank" rel="noreferrer" className="mt-1 inline-block text-[11px] text-emerald-600 font-semibold underline">
                       Mavjud rasm
                     </a>
                   )}

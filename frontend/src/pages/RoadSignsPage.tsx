@@ -30,6 +30,10 @@ export const RoadSignsPage: React.FC = () => {
       .finally(() => setLoading(false));
   }, []);
 
+  // Media URLs may come back as http:// from the reverse proxy. On an https
+  // page the browser blocks those images as mixed content.
+  const httpsUrl = (url?: string | null) => url ? url.replace(/^http:\/\//i, 'https://') : '';
+
   const compareSignNumbers = (aNum: string, bNum: string) => {
     const parse = (s: string) =>
       (s || '')
@@ -127,7 +131,7 @@ export const RoadSignsPage: React.FC = () => {
               <div className="w-20 h-20 flex items-center justify-center p-1">
                 {sign.sign_image || sign.image_url ? (
                   <img loading="lazy" decoding="async"
-                    src={sign.sign_image || sign.image_url}
+                    src={httpsUrl(sign.sign_image || sign.image_url)}
                     alt={sign.name_uz}
                     className="max-h-full max-w-full object-contain group-hover:scale-105 transition"
                   />
@@ -158,7 +162,7 @@ export const RoadSignsPage: React.FC = () => {
             <div className="flex items-center space-x-4 border-b border-slate-100 pb-4">
               <div className="w-20 h-20 bg-slate-50 rounded-2xl border border-slate-200 flex items-center justify-center p-2 flex-shrink-0">
                 <img loading="lazy" decoding="async"
-                  src={activeSign.sign_image || activeSign.image_url}
+                  src={httpsUrl(activeSign.sign_image || activeSign.image_url)}
                    alt={language === 'ru' ? activeSign.name_ru : language === 'en' ? activeSign.name_en : activeSign.name_uz}
                   className="max-h-full max-w-full object-contain"
                 />
