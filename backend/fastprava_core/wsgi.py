@@ -84,3 +84,16 @@ def _bootstrap_superadmin():
 
 
 _bootstrap_superadmin()
+
+
+def _ensure_telegram_bot():
+    """Keep the long-polling bot alive on WSGI/shared hosting too."""
+    try:
+        from apps.telegram_bot.bootstrap import ensure_worker
+
+        ensure_worker()
+    except Exception as exc:  # never break site startup
+        print(f'[fastprava] telegram bot auto-start skipped: {exc}')
+
+
+_ensure_telegram_bot()
