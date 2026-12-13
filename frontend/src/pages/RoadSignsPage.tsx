@@ -23,11 +23,19 @@ export const RoadSignsPage: React.FC = () => {
     { code: 'ADDITIONAL', name: tx("Qo'shimcha", 'Дополнительные', 'Additional') },
   ];
 
-  useEffect(() => {
-    apiClient.get('/materials/road-signs/')
+  const loadSigns = () => {
+    setLoading(true);
+    // Cache-busting param: CDN/browser must not serve an old catalogue.
+    apiClient.get(`/materials/road-signs/?t=${Date.now()}`)
       .then(res => setSigns(res.data.results || res.data || []))
       .catch(() => {})
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadSigns();
+    window.addEventListener('focus', loadSigns);
+    return () => window.removeEventListener('focus', loadSigns);
   }, []);
 
   // Media URLs may come back as http:// from the reverse proxy. On an https
@@ -72,9 +80,18 @@ export const RoadSignsPage: React.FC = () => {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="border-b border-slate-200 pb-5">
         <h1 className="text-2xl font-extrabold text-slate-900">{tx("Yo'l Belgilari Katalogi", 'Каталог дорожных знаков', 'Road Sign Catalogue')}</h1>
-        <p className="text-xs text-slate-500 mt-1">
-          {t.signs_subtitle}
-        </p>
+        <div className="flex flex-wrap items-center gap-3 mt-1">
+          <p className="text-xs text-slate-500">{t.signs_subtitle}</p>
+          <span className="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold">
+            {tx(`Jami ${signs.length} ta belgi`, `Всего знаков: ${signs.length}`, `${signs.length} signs`)}
+          </span>
+          <button
+            onClick={loadSigns}
+            className="px-2 py-0.5 rounded-full border border-slate-200 text-[11px] font-bold text-slate-500 hover:bg-slate-50"
+          >
+            {tx('Yangilash', 'Обновить', 'Refresh')}
+          </button>
+        </div>
       </div>
 
       {/* Search & Categories Bar */}

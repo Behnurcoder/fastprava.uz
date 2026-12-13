@@ -216,7 +216,7 @@ export const AdminDashboardPage: React.FC = () => {
     } else if (tab === 'lessons') {
       apiClient.get('/materials/lessons/').then(res => setLessonsList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'signs') {
-      apiClient.get('/materials/road-signs/').then(res => setSignsList(res.data.results || res.data || [])).catch(() => {});
+      apiClient.get(`/materials/road-signs/?t=${Date.now()}`).then(res => setSignsList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'practical') {
       apiClient.get('/materials/practical-videos/').then(res => setPracticalList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'attendance') {
