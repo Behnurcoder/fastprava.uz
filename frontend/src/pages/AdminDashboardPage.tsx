@@ -584,7 +584,9 @@ export const AdminDashboardPage: React.FC = () => {
         { sign_image: signImageFile },
       );
       if (editingSign) {
-        await apiClient.patch(`/materials/road-signs/${editingSign.id}/`, payload, config);
+        const response = await apiClient.patch(`/materials/road-signs/${editingSign.id}/`, payload, config);
+        const saved = response.data;
+        setSignsList(prev => prev.map(sign => sign.id === saved?.id ? { ...sign, ...saved } : sign));
         setEditingSign(null);
         setShowCreateSignModal(false);
         setSignImageFile(null);
@@ -592,7 +594,13 @@ export const AdminDashboardPage: React.FC = () => {
         toast(tx("Yo'l belgisi tahrirlandi!", 'Знак обновлён!', 'Road sign updated!'));
         return;
       }
-      await apiClient.post('/materials/road-signs/', payload, config);
+      const response = await apiClient.post('/materials/road-signs/', payload, config);
+      const created = response.data;
+      // Show the saved sign immediately from the POST response, even if the
+      // following catalogue request is served from a stale cache.
+      if (created?.id) {
+        setSignsList(prev => [created, ...prev.filter(sign => sign.id !== created.id)]);
+      }
       setEditingSign(null);
       setShowCreateSignModal(false);
       setSignImageFile(null);
@@ -616,6 +624,7 @@ export const AdminDashboardPage: React.FC = () => {
     if (!confirm("Ushbu yo'l belgisini o'chirmoqchimisiz?")) return;
     try {
       await apiClient.delete(`/materials/road-signs/${signId}/`);
+      setSignsList(prev => prev.filter(sign => sign.id !== signId));
       loadTabData('signs');
     } catch {
       toast("O'chirishda xatolik.");
