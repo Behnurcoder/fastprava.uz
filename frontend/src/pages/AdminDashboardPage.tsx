@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { toast } from '../components/Toast';
-import apiClient from '../api/client';
+import apiClient, { API_BASE_URL } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useLanguage } from '../context/LanguageContext';
 import { useSiteSettings } from '../context/SiteSettingsContext';
@@ -216,7 +216,8 @@ export const AdminDashboardPage: React.FC = () => {
     } else if (tab === 'lessons') {
       apiClient.get('/materials/lessons/').then(res => setLessonsList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'signs') {
-      apiClient.get(`/materials/road-signs/?t=${Date.now()}`).then(res => setSignsList(res.data.results || res.data || [])).catch(() => {});
+      const signApiBase = API_BASE_URL === '/api' ? 'https://fastprava-uz.itc-host.uz/api' : API_BASE_URL;
+      apiClient.get(`${signApiBase}/materials/road-signs/?t=${Date.now()}`).then(res => setSignsList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'practical') {
       apiClient.get('/materials/practical-videos/').then(res => setPracticalList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'attendance') {

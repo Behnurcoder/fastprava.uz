@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import apiClient from '../api/client';
+import apiClient, { API_BASE_URL } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { Search, Shield, X } from 'lucide-react';
 
@@ -23,10 +23,16 @@ export const RoadSignsPage: React.FC = () => {
     { code: 'ADDITIONAL', name: tx("Qo'shimcha", 'Дополнительные', 'Additional') },
   ];
 
+  // Always talk to the known public backend. A relative /api can resolve to a
+  // different origin when the site is opened through a proxy or another domain.
+  const SIGN_API_BASE = API_BASE_URL === '/api'
+    ? 'https://fastprava-uz.itc-host.uz/api'
+    : API_BASE_URL;
+
   const loadSigns = () => {
     setLoading(true);
     // Cache-busting param: CDN/browser must not serve an old catalogue.
-    apiClient.get(`/materials/road-signs/?t=${Date.now()}`)
+    apiClient.get(`${SIGN_API_BASE}/materials/road-signs/?t=${Date.now()}`)
       .then(res => setSigns(res.data.results || res.data || []))
       .catch(() => {})
       .finally(() => setLoading(false));
