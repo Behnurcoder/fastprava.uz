@@ -92,7 +92,8 @@ class RoadSignViewSet(viewsets.ModelViewSet):
 
     def get_permissions(self):
         if self.action in ['list', 'retrieve']:
-            return [AllowAny(), HasGranularPermission()]
+            # Public catalogue: no permission and no token required.
+            return [AllowAny()]
         return [IsAdminOrSuperAdmin(), HasGranularPermission()]
 
     def get_queryset(self):

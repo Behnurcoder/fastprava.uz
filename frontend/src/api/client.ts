@@ -29,15 +29,21 @@ const apiClient = axios.create({
 });
 
 const PUBLIC_AUTH_PATHS = ['/auth/login/', '/auth/register/', '/auth/token/refresh/'];
+// These GET endpoints are public catalogues. Never attach a (possibly stale)
+// access token to them: DRF rejects the whole request with 401 when a token is
+// invalid, which would make the road signs page look empty.
+const PUBLIC_READ_PATHS = ['/materials/road-signs/', '/tests/categories/', '/system/site-settings/'];
 
 apiClient.interceptors.request.use((config) => {
   const url = config.url || '';
   const isPublicAuth = PUBLIC_AUTH_PATHS.some((path) => url.includes(path));
+  const isPublicRead = (config.method || 'get').toLowerCase() === 'get'
+    && PUBLIC_READ_PATHS.some((path) => url.includes(path));
   const token = localStorage.getItem('fastprava_access_token');
   // Never send a stale access token to login/register/refresh: DRF checks
   // authentication before permissions, so an invalid token would reject the
   // login request with "Given token not valid for any token type".
-  if (token && !isPublicAuth) {
+  if (token && !isPublicAuth && !isPublicRead) {
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;
