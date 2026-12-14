@@ -25,11 +25,10 @@ export const RoadSignsPage: React.FC = () => {
     { code: 'ADDITIONAL', name: tx("Qo'shimcha", 'Дополнительные', 'Additional') },
   ];
 
-  // Always talk to the known public backend. A relative /api can resolve to a
-  // different origin when the site is opened through a proxy or another domain.
-  const SIGN_API_BASE = API_BASE_URL === '/api'
-    ? 'https://fastprava-uz.itc-host.uz/api'
-    : API_BASE_URL;
+  // API must be on the SAME domain the user is visiting (fastprava.uz,
+  // itc-host, localhost, etc.). A hard-coded domain shows a different
+  // database's road signs and hides newly added ones.
+  const SIGN_API_BASE = API_BASE_URL;
 
   const loadSigns = () => {
     setLoading(true);

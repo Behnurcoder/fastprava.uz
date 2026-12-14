@@ -216,8 +216,7 @@ export const AdminDashboardPage: React.FC = () => {
     } else if (tab === 'lessons') {
       apiClient.get('/materials/lessons/').then(res => setLessonsList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'signs') {
-      const signApiBase = API_BASE_URL === '/api' ? 'https://fastprava-uz.itc-host.uz/api' : API_BASE_URL;
-      apiClient.get(`${signApiBase}/materials/road-signs/?t=${Date.now()}`).then(res => setSignsList(res.data.results || res.data || [])).catch(() => {});
+      apiClient.get(`${API_BASE_URL}/materials/road-signs/?t=${Date.now()}`).then(res => setSignsList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'practical') {
       apiClient.get('/materials/practical-videos/').then(res => setPracticalList(res.data.results || res.data || [])).catch(() => {});
     } else if (tab === 'attendance') {
