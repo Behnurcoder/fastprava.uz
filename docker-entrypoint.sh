@@ -63,6 +63,16 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# Bring over road signs left in the old SQLite database. Dedupe-safe: existing
+# signs are never modified. Disable with IMPORT_ROAD_SIGNS=0.
+# ---------------------------------------------------------------------------
+if [ "${IMPORT_ROAD_SIGNS:-1}" != "0" ]; then
+  echo "[fastprava] importing missing road signs from legacy SQLite"
+  python manage.py import_road_signs \
+    || echo "[fastprava] WARNING: road sign import failed; see the log above"
+fi
+
+# ---------------------------------------------------------------------------
 # Telegram bot (long polling) - started once per container, supervised by a
 # tiny restart loop. The bot waits for a token (env or the superadmin panel),
 # so it starts even when the token is added later. Disable with
