@@ -51,8 +51,20 @@ export const RoadSignsPage: React.FC = () => {
 
   useEffect(() => {
     loadSigns();
-    window.addEventListener('focus', loadSigns);
-    return () => window.removeEventListener('focus', loadSigns);
+    const onFocus = () => loadSigns();
+    // Admin panel writes this key after saving a sign, so other tabs update
+    // immediately. The timer also covers stale CDN/browser caches.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === 'fastprava_signs_updated') loadSigns();
+    };
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('storage', onStorage);
+    const timer = window.setInterval(loadSigns, 20000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('storage', onStorage);
+      window.clearInterval(timer);
+    };
   }, []);
 
   // Media URLs may come back as http:// from the reverse proxy. On an https
