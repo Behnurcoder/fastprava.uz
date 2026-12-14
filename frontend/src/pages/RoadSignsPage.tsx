@@ -11,6 +11,7 @@ export const RoadSignsPage: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [activeSign, setActiveSign] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState('');
   const signsCountRef = useRef(0);
   const skipFilterResetRef = useRef(false);
 
@@ -32,6 +33,7 @@ export const RoadSignsPage: React.FC = () => {
 
   const loadSigns = () => {
     setLoading(true);
+    setFetchError('');
     // Cache-busting param: CDN/browser must not serve an old catalogue.
     apiClient.get(`${SIGN_API_BASE}/materials/road-signs/?t=${Date.now()}`)
       .then(res => {
@@ -46,7 +48,11 @@ export const RoadSignsPage: React.FC = () => {
         signsCountRef.current = list.length;
         setSigns(list);
       })
-      .catch(() => {})
+      .catch((error) => {
+        setFetchError(error?.response?.status
+          ? `HTTP ${error.response.status}: ${JSON.stringify(error.response.data || '')}`
+          : (error?.message || 'Tarmoq xatolik'));
+      })
       .finally(() => setLoading(false));
   };
 
@@ -171,7 +177,12 @@ export const RoadSignsPage: React.FC = () => {
         <div className="py-12 text-center text-xs text-slate-400">{tx('Belgilar yuklanmoqda...', 'Загрузка знаков...', 'Loading signs...')}</div>
       ) : filteredSigns.length === 0 ? (
         <div className="py-12 text-center text-xs text-slate-400 bg-white rounded-2xl border border-slate-200">
-          {tx("Qidiruv bo'yicha yo'l belgilari topilmadi.", 'По вашему запросу дорожные знаки не найдены.', 'No road signs found for your search.')}
+          <p>{tx("Qidiruv bo'yicha yo'l belgilari topilmadi.", 'По вашему запросу дорожные знаки не найдены.', 'No road signs found for your search.')}</p>
+          {fetchError && (
+            <p className="mt-2 text-red-600 font-bold break-all">
+              {tx('Yuklash xatoliki', 'Ошибка загрузки', 'Load error')}: {fetchError}
+            </p>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">

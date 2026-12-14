@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fastprava-static-v3';
+const CACHE_NAME = 'fastprava-static-v4';
 const STATIC_ASSETS = ['/', '/index.html', '/logo.jpg', '/favicon.svg'];
 
 self.addEventListener('install', (event) => {
