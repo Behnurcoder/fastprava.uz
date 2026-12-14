@@ -6,7 +6,7 @@ from rest_framework.decorators import action
 from django.utils import timezone
 from .models import Lesson, LessonProgress, RoadSign, PracticalVideo, SignCategory
 from .serializers import LessonSerializer, RoadSignSerializer, PracticalVideoSerializer
-from apps.accounts.permissions import IsAdminOrSuperAdmin, HasGranularPermission
+from apps.accounts.permissions import IsAdminOrSuperAdmin, IsSuperAdmin, HasGranularPermission
 from apps.attendance.models import Attendance
 from .excel_service import parse_and_validate_practical_videos_excel
 
@@ -153,3 +153,22 @@ class PracticalVideoViewSet(viewsets.ModelViewSet):
         if not result['success']:
             return Response(result, status=status.HTTP_400_BAD_REQUEST)
         return Response(result)
+
+
+class ImportLegacyRoadSignsView(views.APIView):
+    """Superadmin: restore road signs left in an old SQLite database."""
+
+    permission_classes = [IsSuperAdmin]
+
+    def post(self, request):
+        from .legacy_import import import_road_signs
+
+        paths = request.data.get('paths')
+        if isinstance(paths, str):
+            paths = [paths]
+        dry_run = str(request.data.get('dry_run', 'false')).lower() in ('1', 'true', 'yes')
+        result = import_road_signs(paths=paths or None, dry_run=dry_run)
+        return Response(
+            result,
+            status=status.HTTP_200_OK if result.get('success') else status.HTTP_400_BAD_REQUEST,
+        )

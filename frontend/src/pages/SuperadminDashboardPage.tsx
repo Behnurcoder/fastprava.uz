@@ -85,6 +85,11 @@ export const SuperadminDashboardPage: React.FC = () => {
   // Audit Logs state
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
+  // Legacy road sign restore state
+  const [legacyDbPath, setLegacyDbPath] = useState('');
+  const [legacySignsBusy, setLegacySignsBusy] = useState(false);
+  const [legacySignsResult, setLegacySignsResult] = useState<any>(null);
+
   useEffect(() => {
     loadAllData();
   }, []);
@@ -122,6 +127,24 @@ export const SuperadminDashboardPage: React.FC = () => {
 
   const loadSiteSettings = () => {
     apiClient.get('/system/site-settings/').then(res => setSiteSettings(res.data)).catch(() => {});
+  };
+
+  const restoreLegacySigns = async (dryRun: boolean) => {
+    setLegacySignsBusy(true);
+    setLegacySignsResult(null);
+    try {
+      const response = await apiClient.post('/materials/import-legacy-signs/', {
+        dry_run: dryRun,
+        paths: legacyDbPath.trim() ? [legacyDbPath.trim()] : null,
+      });
+      setLegacySignsResult(response.data);
+      alert(JSON.stringify(response.data, null, 2));
+    } catch (err: any) {
+      const data = err.response?.data;
+      alert(data?.error || data?.detail || tx('Eski belgilarni qaytarishda xatolik.', 'Ошибка восстановления знаков.', 'Could not restore old signs.'));
+    } finally {
+      setLegacySignsBusy(false);
+    }
   };
 
   const loadAuditLogs = () => {
@@ -805,6 +828,45 @@ export const SuperadminDashboardPage: React.FC = () => {
       {activeTab === 'settings' && siteSettings && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-6">
           <SuperadminFeatureControls />
+
+          <div className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 space-y-3">
+            <div>
+              <h3 className="font-extrabold text-sm text-amber-900">
+                {tx('Eski yo‘l belgilarini qaytarish', 'Восстановить старые дорожные знаки', 'Restore old road signs')}
+              </h3>
+              <p className="text-[11px] text-amber-800">
+                {tx("Eski SQLite bazadagi yo'q belgilar qo'shiladi. Mavjud ma'lumotlar o'chirilmaydi.", 'Добавятся только отсутствующие знаки из старой базы. Существующие данные не удаляются.', 'Only missing signs are added. Existing data is never deleted.')}
+              </p>
+            </div>
+            <div className="flex flex-col sm:flex-row gap-2">
+              <input
+                value={legacyDbPath}
+                onChange={(e) => setLegacyDbPath(e.target.value)}
+                placeholder="/data/db.sqlite3"
+                className="flex-1 px-3 py-2 text-xs rounded-xl border border-amber-200 bg-white"
+              />
+              <button
+                onClick={() => void restoreLegacySigns(true)}
+                disabled={legacySignsBusy}
+                className="px-3 py-2 text-xs font-bold rounded-xl border border-amber-300 text-amber-800 hover:bg-white disabled:opacity-50"
+              >
+                {legacySignsBusy ? '...' : tx("Ko'rib chiqish", 'Проверить', 'Preview')}
+              </button>
+              <button
+                onClick={() => void restoreLegacySigns(false)}
+                disabled={legacySignsBusy}
+                className="px-3 py-2 text-xs font-bold rounded-xl bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-50"
+              >
+                {tx('Qaytarish', 'Восстановить', 'Restore')}
+              </button>
+            </div>
+            {legacySignsResult && (
+              <pre className="text-[10px] whitespace-pre-wrap bg-white/70 p-2 rounded-lg">
+                {JSON.stringify(legacySignsResult, null, 2)}
+              </pre>
+            )}
+          </div>
+
           <div className="flex justify-between items-center pb-2 border-b border-slate-100">
             <div>
               <h3 className="font-extrabold text-base text-slate-900">Sayt Global Sozlamalari</h3>
