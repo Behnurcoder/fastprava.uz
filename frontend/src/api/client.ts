@@ -21,6 +21,25 @@ export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || (
   import.meta.env.DEV ? 'http://localhost:8000/api' : (isNativeShell ? NATIVE_API_FALLBACK : '/api')
 );
 
+// Some hosting setups serve several origins behind one domain. If the current
+// origin returns 404/500 for the public catalogue, try the known good origin.
+const ROAD_SIGN_FALLBACK = 'https://fastprava-uz.itc-host.uz/api';
+
+export const fetchRoadSigns = (cacheBust: number) => {
+  const bases = [API_BASE_URL];
+  if (!bases.includes(ROAD_SIGN_FALLBACK)) bases.push(ROAD_SIGN_FALLBACK);
+  let lastError: any = null;
+  const attempt = (index: number): Promise<any> => {
+    if (index >= bases.length) return Promise.reject(lastError);
+    return apiClient.get(`${bases[index]}/materials/road-signs/?t=${cacheBust}`)
+      .catch((error) => {
+        lastError = error;
+        return attempt(index + 1);
+      });
+  };
+  return attempt(0);
+};
+
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
   headers: {

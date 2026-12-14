@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import apiClient, { API_BASE_URL } from '../api/client';
+import { fetchRoadSigns } from '../api/client';
 import { useLanguage } from '../context/LanguageContext';
 import { Search, Shield, X } from 'lucide-react';
 
@@ -26,16 +26,12 @@ export const RoadSignsPage: React.FC = () => {
     { code: 'ADDITIONAL', name: tx("Qo'shimcha", 'Дополнительные', 'Additional') },
   ];
 
-  // API must be on the SAME domain the user is visiting (fastprava.uz,
-  // itc-host, localhost, etc.). A hard-coded domain shows a different
-  // database's road signs and hides newly added ones.
-  const SIGN_API_BASE = API_BASE_URL;
-
   const loadSigns = () => {
     setLoading(true);
     setFetchError('');
-    // Cache-busting param: CDN/browser must not serve an old catalogue.
-    apiClient.get(`${SIGN_API_BASE}/materials/road-signs/?t=${Date.now()}`)
+    // Tries the current domain first, then a fallback origin if that server
+    // serves an outdated API. Cache-busting prevents stale CDN responses.
+    fetchRoadSigns(Date.now())
       .then(res => {
         const list = res.data.results || res.data || [];
         // If new signs arrived, clear any stale category/search filter so the
