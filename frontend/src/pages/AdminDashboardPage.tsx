@@ -587,7 +587,9 @@ export const AdminDashboardPage: React.FC = () => {
         const response = await apiClient.patch(`/materials/road-signs/${editingSign.id}/`, payload, config);
         const saved = response.data;
         setSignsList(prev => prev.map(sign => sign.id === saved?.id ? { ...sign, ...saved } : sign));
-        localStorage.setItem('fastprava_signs_updated', String(Date.now()));
+        localStorage.setItem('fastprava_signs_updated', JSON.stringify({
+          t: Date.now(), category: saved?.category || 'ALL',
+        }));
         setEditingSign(null);
         setShowCreateSignModal(false);
         setSignImageFile(null);
@@ -601,7 +603,9 @@ export const AdminDashboardPage: React.FC = () => {
       // following catalogue request is served from a stale cache.
       if (created?.id) {
         setSignsList(prev => [created, ...prev.filter(sign => sign.id !== created.id)]);
-        localStorage.setItem('fastprava_signs_updated', String(Date.now()));
+        localStorage.setItem('fastprava_signs_updated', JSON.stringify({
+          t: Date.now(), category: created.category || 'ALL',
+        }));
       }
       setEditingSign(null);
       setShowCreateSignModal(false);

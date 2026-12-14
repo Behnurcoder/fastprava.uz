@@ -12,6 +12,7 @@ export const RoadSignsPage: React.FC = () => {
   const [activeSign, setActiveSign] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
   const signsCountRef = useRef(0);
+  const skipFilterResetRef = useRef(false);
 
   const categories = [
     { code: 'ALL', name: t.all_categories },
@@ -38,10 +39,11 @@ export const RoadSignsPage: React.FC = () => {
         const list = res.data.results || res.data || [];
         // If new signs arrived, clear any stale category/search filter so the
         // new ones can never be hidden by an old filter.
-        if (list.length > signsCountRef.current) {
+        if (list.length > signsCountRef.current && !skipFilterResetRef.current) {
           setSelectedCategory('ALL');
           setSearch('');
         }
+        skipFilterResetRef.current = false;
         signsCountRef.current = list.length;
         setSigns(list);
       })
@@ -55,7 +57,17 @@ export const RoadSignsPage: React.FC = () => {
     // Admin panel writes this key after saving a sign, so other tabs update
     // immediately. The timer also covers stale CDN/browser caches.
     const onStorage = (event: StorageEvent) => {
-      if (event.key === 'fastprava_signs_updated') loadSigns();
+      if (event.key !== 'fastprava_signs_updated') return;
+      try {
+        const payload = JSON.parse(event.newValue || '{}');
+        if (payload.category) setSelectedCategory(payload.category);
+        setSearch('');
+      } catch {
+        setSelectedCategory('ALL');
+        setSearch('');
+      }
+      skipFilterResetRef.current = true;
+      loadSigns();
     };
     window.addEventListener('focus', onFocus);
     window.addEventListener('storage', onStorage);
